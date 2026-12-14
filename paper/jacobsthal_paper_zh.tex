@@ -1,0 +1,555 @@
+\documentclass[11pt,a4paper,UTF8]{ctexart}
+\usepackage[margin=26mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{18,61,102}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+ pdftitle={Jacobsthal 函数的超对数节省},
+ pdfsubject={任意素数集上的无条件证明与 Lean 4 形式化}]{hyperref}
+\usepackage{url}
+\urlstyle{same}
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}{引理}
+\renewcommand{\proofname}{\textbf{证明}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\la}{\lambda}
+\newcommand{\ep}{\varepsilon}
+\newcommand{\ph}{\varphi}
+\newcommand{\rad}{\operatorname{rad}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\li}{\operatorname{li}}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cE}{\mathcal E}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\ee}{\mathrm e}
+\newcommand{\inv}[1]{\overline{#1}}
+\newcommand{\file}[1]{\texttt{\small #1}}
+\newcommand{\sq}{\sqrt m}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{2}
+
+\begin{document}
+
+\begin{center}
+{\small\color{ink}预印本 \quad / \quad Lean 4 无条件形式化中文版 \quad / \quad 2026 年 12 月 14 日}\\[12pt]
+{\LARGE\bfseries Jacobsthal 函数的超对数节省}\\[9pt]
+{\large 任意素数集上的无条件上界与 Lean 4 形式化证明}
+\end{center}
+
+\begin{abstract}
+记 $h(k)$ 为使每段该长度的连续整数中必含至少一个与模数 $n$ 互素的整数所需的最小区间长度在所有满足 $\omega(n)\le k$ 的正整数 $n$ 上的上确界（其中 $\omega(n)$ 为 $n$ 的不同素因子个数）。本文证明存在绝对常数 $c>0$，使得
+\[
+ h(k)\ll k^2\exp\{-c(\log\log k)^2\}.
+\]
+证明采用反证法：假定存在超长全覆盖区间，将迫使许多较短等差进程上的上筛几乎取等；通过对小素数集合的笛卡尔乘积取样，我们在短区间上提取出稀疏的候选余数名单；再结合整系数多项式插值、网格结式论证以及不同随机路径共同经过的素数带，将这些局部名单统一为同一个低高度有理中心。随后，等差数列素数定理反推出必须存在一个实例外特征（Siegel 零点）。最后，借助非负卷积权 $1*\chi$ 与模双曲线的初等四次矩估计，证明即便在这一例外分支中仍必留下未被覆盖的整数，从而导出矛盾。该节省因子超越任意固定次幂 $(\log k)^D$，但尚未给出 $O(k^{2-\delta})$ 形式的固定幂次节省。
+\end{abstract}
+
+\noindent\textbf{验证状态与 AI 贡献声明。}
+本文主定理（定理~\ref{thm:main}）已完成无条件 \textbf{Lean~4.36.0} 形式化证明，包括仅使用标准库概念陈述的直接整数区间版本 \file{Jacobsthal.interval\_saving} 以及针对任意固定对数幂的推论 \file{Jacobsthal.superlog}。全部 353 个本地证明模块包含 1,408 条显式定理与引理（审计覆盖 2,592 条定理声明），传递公理严格限于标准三公理 \texttt{propext}、\texttt{Classical.choice} 与 \texttt{Quot.sound}。导出的 66,545 条定理完整依赖闭包已在作者本机及四次独立跨平台核验（macOS Apple Silicon 与 Windows~x64）中通过空环境 \texttt{leanchecker} 内核回放（返回 \texttt{Lean default kernel accepts the solution}），详见附录~\ref{app:lean}。附录~\ref{app:elementary}--\ref{app:effective} 给出了纸笔证明的有效化路线；而 Lean~4 形式化直接调用了上游库中指数为 $1/2$ 的 Siegel 零点下界，因此机检认证的常数是非显式（非有效）的。本界未给出固定幂次节省 $O(k^{2-\delta})$，也未给出越过 $\sqrt m$ 筛限后的幸存数定量下界。外部同行评议与学术优先权核实仍保持开放。
+
+\smallskip\noindent
+本研究采用人机协作的研究模式。核心数学证明的探索、推导、简化及 Lean~4 形式化工作主要由 AI 系统（Dots 与 Codex，GPT-6.3-Astra）完成（\emph{developed primarily by AI systems}），并复用了 Mathlib 与锁定版 Goldbach 证明仓中的社区形式化模块（特别致谢 \texttt{lixiang90}）；Gemini~4~Neon（Antigravity）协助完成了顶层声明与公理独立核查、离线复验包整理、论文修订与中文版编校及开源仓库构建。人类作者负责研究问题的选择与方向引导、研究流程编排、独立复验的组织、学术规范审查及论文整理，并对最终发表的研究成果承担责任。
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{覆盖等价性与平方根边界}
+
+对正整数 $n$，令 $j(n)$ 为使每段 $j(n)$ 个连续整数中都含有一个与 $n$ 互素的整数的最小正整数。记 $\omega(n)$ 为 $n$ 的不同素因子个数，并令
+\[
+ h(k)=\sup_{\omega(n)\le k}j(n).
+\]
+等价地，$h(k)-1$ 是用至多 $k$ 个不同素数、每个素数各指定一个禁用剩余类所能完全覆盖的最长连续整数段长度。正向只需将区间起点平移到 $0$；反向则由中国剩余定理（CRT）选取公共平移，将所有指定剩余类统一映为零类。对每个固定 $k$，容斥原理在长度 $N$ 的区间中至少留下 $N2^{-k}-2^k$ 个点，因此有限个较小的 $k$ 均无需非有效界即可涵盖。
+
+\begin{theorem}\label{thm:main}
+存在绝对常数 $c,C>0$，使得对一切 $k\ge3$，
+\begin{equation}
+ h(k)\le Ck^2\exp\{-c(\log\log k)^2\}. \tag{1}\label{e1}
+\end{equation}
+\end{theorem}
+
+历史对照方面：Iwaniec \cite[p.~226, theorem and corollary]{Iw} 对任意素数集证明了 $h(k)-1\ll k^2\log^2 k$（并在更长区间上给出大量互素整数的下界）。OpenAI \cite[Theorem~1.1]{OAI} 证明了对 $k\ge1$ 有 $h(k)\ll k^2/(\log\log(3k))^2$。随后，Banthia \cite{Ba} 得到了固定对数次幂的节省 $h(k)\ll k^2/(\log k)^{1/8}$（以及对所有不超过 $x$ 的素数覆盖长度给出 $O(x^2/(\log x)^{2+1/8})$），同样完成了 Lean~4 形式化。定理~\ref{thm:main} 将这一结果从固定指数 $1/8$ 推进至任意固定次幂 $(\log k)^D$，因为对任意固定实数 $D>0$ 均有
+\[
+ \frac{k^2\exp\{-c(\log\log k)^2\}}{k^2/(\log k)^D}
+ =\exp\big(-c(\log\log k)^2+D\log\log k\big)\longrightarrow0.
+\]
+以上文献结果均仅作比较，不作为本证明的输入假设。全文对数均为自然对数，字母 $p,q$ 默认表示素数。
+
+反设 \eqref{e1} 不成立。则沿 $\eta=1/i\downarrow0$ 可选出任意大的 $k=k_i$，记 $s=\log\log k$，满足 $\eta s\to\infty$ 且 $h(k)>2k^2e^{-\eta s^2}$。于是 $[0,m)\cap\Z$ 被至多 $k$ 个不同素数各禁一类完全覆盖，其中
+\[
+ m=\lceil k^2 e^{-\eta s^2}\rceil,\quad
+ L=\log m,\qquad \ell=\log L,\qquad M=m/L,\qquad
+ Z=\sqrt m\,e^{\eta\ell^2}.
+\]
+对原覆盖表之外的素数也任选一禁类 $r_p$ 补全。由 $\ell=s+\log 2+o(1)$，有 $Z/k\ge e^{\eta s^2/3}$，故对任意固定 $D$ 均有 $k/Z=o(L^{-D})$，且 $k=m^{1/2+o(1)}$。只筛去 $p\le Z$ 的禁类后，幸存点至多 $k(m/Z+1)$ 个，因为每个幸存点都必须由原表中某个大于 $Z$ 的素数盖住。
+
+令 $T$ 计严格筛去 $p<\sqrt m$ 的禁类后的幸存数。对 $\sqrt m\le p\le Z$ 的每个素数，落入其禁类的点在压缩进程中占长度 $X=m/p+O(1)$ 的区间，且避开了所有小于 $\sqrt X$ 的素数的一个剩余类。由第~\ref{sec:sieve} 节的上筛界，每条进程至多含 $O(M/p)$ 个此类点。于是
+\begin{equation}
+ \frac{L^2T}{m}\ll o(1)+L\sum_{\sqrt m\le p\le Z}\frac1p
+ \ll 1+\eta\ell^2=o(\ell^2). \tag{2}\label{e2}
+\end{equation}
+第二个不等号可将 $\log p$ 的范围划分为长度至多 $1$ 的子段，直接用 $\vartheta(x)\ll x$ 即得。下文所有小 $o$ 记号均沿这条选定的反例序列取极限，不要求对每个固定 $\eta$ 一致成立。
+
+\section{真区间上的有符号筛误差}\label{sec:sieve}
+
+在长度 $X$ 的连续整数段上，按任意禁类表筛掉 $p<X^{1/v}$ 的指定类，幸存数记为 $T(X,v)$，并置 $u=\log X$。采用如下归一化的标准一维线性筛函数：在 $v\ge1/2$ 上，$P_+=U$ 在 $v\le3$ 取常值 $2$，$P_-=B$ 在 $v\le2$ 取常值 $0$；此后满足延迟微分方程
+\[
+ U'(v)=\frac{B(v-1)}{v-1},\qquad B'(v)=\frac{U(v-1)}{v-1},
+\]
+断点处取右导数。对 $v\ge1$ 有 $U(v)-B(v)=2\rho_D(v-1)$，其中 Dickman 函数 $\rho_D$ 在 $[0,1]$ 上恒为 $1$，在 $t\ge1$ 上满足 $t\rho_D(t)=\int_{t-1}^t\rho_D(w)\,\dd w$，故 $0\le\rho_D(t)\le1/\lfloor t\rfloor!$。进一步令 $\Omega(v)=(U(v)+B(v))/(2v)$（在 $v<1$ 延拓为零），它在 $[1,2]$ 上为 $1/v$，在 $v>2$ 满足 $(v\Omega(v))'=\Omega(v-1)$。由此可知区间 $[n,n+1]$ 上的值域嵌套收缩，且其 Laplace 变换满足 $1+\widehat\Omega(z)=\exp(\int_z^\infty e^{-t}\,\dd t/t)$；乘 $z$ 令 $z\downarrow0$ 并用 $\Gamma'(1)=-\gamma$ 得极限为 $e^{-\gamma}$。特别地，$P_i(v)-ve^{-\gamma}$ 及其一阶导数的衰减速度快于任何固定指数。下文符号 $i$ 同时取值 $+1$ 或 $-1$。
+
+\begin{lemma}\label{lem:sieve}
+对任意禁类表一致地，当 $X$ 充分大且 $1/2\le v\le1000\log u$ 时，存在绝对常数 $K$ 使得
+\begin{equation}
+ u\delta_i(X,v)\ge -K f_0(v),\qquad
+ \delta_i=i(P_i(v)-uT(X,v)/X),\qquad
+ f_0(v)=e^{-1.01\max(v,3)}. \tag{3}\label{e3}
+\end{equation}
+此外，当 $v\le2$ 时有精确上界 $uT(X,v)\le2X$。
+\end{lemma}
+
+\begin{proof}
+\textit{精确平方根边界。} 令 $Q=\lceil\sqrt X\rceil-1$。由局部间距大筛 \cite[Corollary~1]{MV}，当幸存集非空且 $v\le2$ 时，每个不超过 $Q$ 的素数至少缺一类，故
+\[
+ \frac{X}{T(X,v)}\ge
+ \sum_{d\le Q}\frac{\mu^2(d)}{\ph(d)(1+3dQ/(2X))}.
+\]
+将调和和 $H(t)=\sum_{d\le t}\mu^2(d)/\ph(d)$ 与 $1/n$ 作 Dirichlet 卷积，余因子在 $p,p^2$ 上分别取 $\pm1/(p(p-1))$、在更高幂次取零，具有有限绝对对数矩，故
+\[
+ H(t)=\log t+C_0+o(1),\qquad
+ C_0=\gamma+\sum_p\frac{\log p}{p(p-1)}>1.10.
+\]
+分部求和知从 $H(Q)$ 损失的常数趋于 $\int_0^1(3/2)/(1+3t/2)\,\dd t=\log(5/2)<0.917<C_0$，从而对所有充分大的整数 $X$ 严格成立 $uT(X,v)\le2X$。
+
+\smallskip\noindent
+\textit{不在中途反复取整的下降恒等式。} 保持进程 $b+en\in[0,X)$（$0\le b<e$）的真实整数点集不变，而高度统一取 $h=\log(X/e)$，使真实长度与 $e^h$ 至多差 $1$。记 $T(t)$ 为筛去 $p<e^t$ 禁类后的点数，令
+\[
+ D_i(h,t)=i\{hP_i(h/t)-h^2e^{-h}T(t)\},\qquad c(h)=h/(1000\log h).
+\]
+当 $c(h)\le a\le t\le h/2$ 时，按最小新增命中素数 $a\le\log p<t$ 分解，令 $h_p=h-\log p$、$v_p=h_p/\log p$、$w_p=(h/h_p)^2/p$，得到精确恒等式
+\begin{equation}
+ D_i(h,t)=D_i(h,a)+\sum_{a\le\log p<t}w_pD_{-i}(h_p,\log p)
+                +R_i(h;a,t), \tag{4}\label{e4}
+\end{equation}
+右侧各类为拉回到子进程的继承禁类。记 $s=h/t,\ y=h/a$，余项完全不含点数：
+\[
+ \frac{R_i(h;a,t)}{ih}=P_i(s)-P_i(y)+
+ \sum_{a\le\log p<t}\frac{(1+1/v_p)P_{-i}(v_p)}p .
+\]
+按 $v_p$ 换元后，连续密度 $\dd v/(1+v)$ 恰好积出 $P_i(y)-P_i(s)$ 与前两项精确抵消。由 $\vartheta$ 的有效素数定理 \cite{JY}（或取 $D=2$ 的 \eqref{e17}）及分部求和，因核变差至多为 $\log h$ 的多项式，误差小于 $h$ 的任意固定负次幂；特别有 $|R_i|\ll h^{-1500}$。
+
+在远端 $a=c(h)$ 处取相邻阶 $\lfloor500\log h\rfloor$ 与前一阶的 Bonferroni 截断。交集模数均为不超过 $e^{h/2}$ 的互异整数，每项 CRT 舍入误差为 $O(1)$；独立模型中被截掉的尾项至多 $100^{-\lfloor500\log h\rfloor}\prod_{p<e^a}(1+100/p)\ll h^{-1700}$。结合任意固定阶 $N$ 的高精度 Mertens 乘积 $\prod_{p<e^a}(1-1/p)=e^{-\gamma}/a+O_N(a^{-N})$（取 $N=3022$）与阶乘尾界，得 $|D_i(h,c(h))|\ll h^{-1500}$。
+
+\smallskip\noindent
+\textit{强归纳收缩。} 对 $\lfloor h\rfloor$ 施强归纳，在 \eqref{e4} 中取 $a=c(h)$。因子参数满足 $v_p\le1000\log h_p$。对 $v_p\ge2$ 的子项，连续积分满足
+\[
+ \int_{\max(2,s-1)}^\infty\frac{v+1}{v^2} f_0(v)\,\dd v
+ \le .995 f_0(s),
+\]
+（先算指数 $1$ 时比值在 $s\le3$ 至多 $\log(3/2)+1/2$、在 $s\ge4$ 至多 $e/(s-1)$、中段峰值不超过 $e^{.59}(1/2.58+1/2.58^2)<.98$；换为指数 $1.01$ 至多乘 $e^{.01}$）。因 $f_0(s)\ge h^{-1010}$，离散误差可忽略，总收缩因子不超过 $.999$。对 $v_p<2$ 的子项，下号平凡，上号由精确平方根边界给出加权总损失 $O(h^2e^{-h/2})$。增大 $K$ 覆盖有界起步段，取 $h=u$ 即证 \eqref{e3}。
+\end{proof}
+
+增大 $K$ 使对充分大的 $X$ 均有 $E(X)=K+D_+(u,u/3)\ge1$。在根上对 \eqref{e4} 取下号、$a=L/4,\ t=L/2$。对 $m^{1/4}<q<\sqrt m$，保留该类前 $Y_q=\lceil m/q\rceil-1$ 项并放宽到立方根上状态（$q>Y_q^{1/3}$ 且 $U=2$ 恒定）。由 \eqref{e3} 在 $v=4$ 处与 \eqref{e2}，得
+\begin{equation}
+ \sum_{m^{1/4}<q<\sqrt m}\frac{E(Y_q)}q
+ \ll 1+L^2T/m=o(\ell^2). \tag{5}\label{e5}
+\end{equation}
+在首带按 $1/(qM_{\rm root})$ 抽样首素数 $q$，其中 $M_{\rm root}=\sum 1/q\to\log 2$。
+
+\section{首次回返与随机路径分布}\label{sec:return}
+
+从长度 $X$ 窗口的立方根上状态 $v_0=3$ 出发，取严格降序素数，$t_i=\log p_i/u$，$t_1<1/3$，$u=\log X$。令 $r_j=1-\sum_{i\le j}t_i$、$v_j=r_j/t_j$，则 $v_j\ge v_{j-1}-1$ 且 $r_j=\prod_{i\le j}v_i/(1+v_i)$。自负号子代起交替取号，首次在正偶步 $v_j\le3$ 时停止返回。固定 $c_0,g_0>0$，要求
+\[
+ c_0(1+\log u)^{-.98}\le g\le g_0<.1,\qquad
+ t_i\ge b=g/3,\qquad \tau=1.04 .
+\]
+仅保留完整返回叶，记叶集为 $\cE$，叶上素数积为 $e=\prod p_i$，$r=r_j$。所有返回叶满足 $b\le r\le3/5$（末两步 $v_{j-1}\le4,\ v_j\le3$）。记最小 CRT 代表为 $b_e$，子窗为 $b_e+ex$（$0\le x<Y_e=\lceil X/e\rceil-1$），末素数严格大于 $Y_e^{1/3}$。
+
+\paragraph{两步连续核估计。}
+令 $K_\nu(t)=(1+1/t)^\nu/t$，$w(t)=\max(3,t-1)$，则有
+\begin{equation}
+ \int_{s-1}^\infty K_2(t)(1+1/w(t))\,\frac{e^{-w(t)}}{w(t)}\,\dd t
+ \le .95 e^{-s}\qquad(s\ge3). \tag{6}\label{e6}
+\end{equation}
+确实，在 $t\ge4$ 上积分至多 $1/(a-1)^2<.113$；中段 $x=s-1\in[2,4]$ 上界函数 $J(x)$ 峰值不超过 $\max\{J(2),(4/9)e^{1.5}K_2(3.5)\}<.95$。
+
+\begin{lemma}\label{lem:return}
+对上述范围内的 $g$ 一致地，当 $u\to\infty$ 时，
+\begin{equation}
+ \begin{aligned}
+ \sum_{\cE}\frac1{er^2}&=1+O(g^\tau),&
+ \sum_{\cE}\frac{E(Y_e)}{er^2}&\le E(X)+O(g^\tau),\\
+ \sum_{\cE,\ r\le z}\frac1{er^2}&\ll z^\tau\quad(z\ge0).
+ \end{aligned}\tag{7}\label{e7}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+记活节点算子 $\cR V=\sum_{a\le\log p<t}w_p V(\text{child})$（$a=bu$），权重沿路径连乘恰好伸缩为 $1/(er^2)$。构造势函数 $H_+(s)=e^{-s}$、$H_-(s)=1.02(1+1/w(s))e^{-w(s)}/w(s)$ 及 $A=(a/h)^\tau H_i(s)$。由 \eqref{e6} 及分部求和，活节点处 $\cR(A\one_{\rm live})\le .9995 A$，终端处 $\cR((a/h)^\tau\one_{\rm end})\le 10^5 A$。置 $V_D=2000(10^5+D)A$（活节点）及 $(a/h)^\tau$（终端），则 $V_D-\cR V_D\ge DA$。取 $D=0$ 迭代即得 $\sum_{\cE} r^{-\tau}/(er^2)\le2\cdot10^8$，证毕尾界。
+
+对总质量，取 $a_i(s)=i(P_i(s)-sP_i'(s))/2$（$a_+=1$ 于 $[1,3]$，$a_-(2)=2$ 取右导数），只对不含点数的\emph{主项}作固定素数带的高度差分：
+\[
+ A_i^*(h,t)=\frac{ih^2}2\left(\frac{P_i(h/t)}h-\frac{P_i((h+1)/t)}{h+1}\right)=a_i(s)+O(1/t).
+\]
+由此得 $|\cR a-a_i(s)|\ll e^{-1.01y}\ll A$，且由 \eqref{e3}--\eqref{e4} 有 $D_i(h,a)+R_i(h;a,t)\ge -O(e^{-1.01y})$。取充分大 $D$ 迭代 $\pm a_i+V_D$ 即得质量恒等式；再迭代 $D_i(h,t)+Ka_i(s)+(1+K)V_D$ 并计入末端取整至 $Y_e$ 的损失 $h^2e^{-h}\le(a/h)^\tau$，即得能量不等式。
+\end{proof}
+
+\paragraph{路径迭代。}
+从 \eqref{e5} 的首素数出发，每步按 $1/(er^2)$ 归一化抽样返回叶。设 $U_*=L^{.01}$，只要 $u>A_*U_*$ 就取 $g=c_0(1+\log(u/U_*))^{-.98}$，否则停止。一步后 $gu/4\le u'\le.61u$，故终窗高度 $u\asymp U_*$，每条路径 $\sum g^\tau\ll\sum_{j\ge1}j^{-.98\tau}<\infty$，步数确定地为 $O(\log L)$。由 \eqref{e7} 与 $E\ge1$ 迭代条件期望，得终窗 $\E E(X)=o(\ell^2)$。
+
+记含首素数的全路径素数积为 $d$。因各次回返因子严格递减，$d$ 唯一编码整条路径。终窗进程为 $b_d+dx$（$0\le b_d<d$），满足 $0\le m/d-X\le2$ 及 $d\ge m^{.9}$，且
+\begin{equation}
+ \Prb(d)\ll L^2/d,\qquad E(X)=o(\ell^2)
+ \quad\text{在概率 }1-o(1)\text{ 的终窗上一致成立}.
+ \tag{8}\label{e8}
+\end{equation}
+下文始终使用\textbf{原始未条件化的路径分布}，绝不按好终窗重新归一。
+
+\section{短名单与有理截距}\label{sec:list}
+
+固定一个 \eqref{e8} 中的好终窗，记继承禁类为 $b_j=(r_j-b_d)d^{-1}\bmod j$（$j<X^{1/3}$）。置
+\[
+ B_*=10^{-7}\ell^2,\quad F_0=e^{B_*},\quad
+ h=\lfloor\ell/400\rfloor,\qquad n_*=\lfloor L^{.01}\rfloor,
+\]
+于是 $n_*^h\ge F_0^{200}$（对数比趋于 $250$）。注意切勿把任意 $X^{o(1)}$ 误当成 $F_0^{o(1)}$。
+
+\subsection{测试素数段与延长平方筛}
+
+选定 $X^{.27}\le p\le X^{.28}$，令 $Y=\lceil X/p\rceil-1$，$a_j=(b_j-b_p)p^{-1}\bmod j$（$j<p$）。对 $Y^{.36}\le l\le Y^{.365}$，令 $N_l$ 数 $[0,Y)$ 中命中 $a_l$ 且避开更小素数禁类的点数，$W_l=Y/l$。由两步回返与平均，可选 $p$ 及完整二进段 $Q<l\le2Q$ 使
+\begin{equation}
+ \E_l e_l\ll E(X),\qquad
+ e_l=\left[\log W_l\left(2-N_l\log W_l/W_l\right)\right]_+.
+ \tag{9}\label{e9}
+\end{equation}
+
+置 $W=Y/Q,\ D_0=\sqrt W/L^{100},\ D_1=\sqrt{WF_0}<Q$，令 $\cP$ 为 $F_0^{10}<j\le Y^{1/(100h)}$ 的素数。取平方自由分母集 $\cA$：所有 $d_0\le D_0$，以及 $D_0<d_0\le D_1$ 中至少含 $h$ 个 $\cP$ 素因子者。由 Chebyshev 不等式，
+\begin{equation}
+ \tfrac12\log W+.4B_*
+ \le H_0:=\sum_{d_0\in\cA}1/\ph(d_0)
+ \le\tfrac12\log W+B_*. \tag{10}\label{e10}
+\end{equation}
+令 $I_v(x)$ 为命中 $v$ 全部素因子禁类的指示函数，构造平方筛权
+\[
+ G(x)=\sum_{d_0\in\cA}\frac1{\ph(d_0)}\sum_{v\mid d_0}\mu(v)vI_v(x),\qquad
+ G(x)^2=\sum_v\la_v I_v(x),\qquad
+ R_v(l,c)=\sum_{\substack{0\le x<Y\\x\equiv c\bmod l}}I_v(x)-W_l/v.
+\]
+在 $N_l$ 所计点上 $G=H_0$，由非负性、正交性 $\sum_v\la_v/v=H_0$、\eqref{e9} 与 \eqref{e10}，得
+\begin{equation}
+ \E_l\sum_v\la_v R_v(l,a_l)
+ \ge\E_l(H_0^2N_l-H_0W_l)\gg WB_*. \tag{11}\label{e11}
+\end{equation}
+
+\subsection{可增长笛卡尔取样与稀疏名单}
+
+由 $|\la_v|\ll L^4 3^{\omega(v)}$ 及 $b=1,101$ 阶矩，在 \eqref{e11} 中可仅保留 $W/L^{100}<v\le WF_0$ 且 $0<|\la_v|\le F_0^{1/20}$ 的项（损失 $o(W)$），每项仍至少含 $h$ 个 $\cP$ 因子。规范拆出最大的 $h$ 个素因子 $v=ap_1\cdots p_h$ 分入二进箱 $B_i\le p_i<2B_i$，记 $P_*=\prod B_i\le Y^{.01}$。总元组数 $\sum_{a,\mathbf B}N_{\mathbf B}\le WF_0(C\ell)^h\le WF_0^{1.01}$。
+
+在各箱独立随机置换，每槽不放回抽取互不相交的 $n_*$ 个素数，组成 $n_*^h$ 个笛卡尔组合。按 $N_{\mathbf B}$ 加权平均，可固定一份对全部 $l$ 共用的记录 $(a,\mathbf B)$ 与样本，使
+\[
+ Z_l(c)=n_*^{-h}\sum_{\text{组合}}\la_v R_v(l,c),\qquad
+ \E_l Z_l(a_l)\ge F_0^{-1.1}.
+\]
+于是至少 $F_0^{-2}$ 比例的 $l$ 有 $a_l\in\cT_l=\{c:Z_l(c)\ge F_0^{-1.2}\}$。另一方面，在进程 $x=a_a+at$（长 $N=Y/a+O(1)<Q^2$，$4^hP_*^2=o(N)$）上用 Parseval 与加性大筛 \cite[Theorem~1]{MV} 证明名单极其稀疏：
+\begin{equation}
+ \E_l\big[|\cT_l|/l\big]
+ \ll F_0^{2.4}\frac{\log Q}{Q^2}\frac{N+Q^2}{Q}\frac{NF_0^{1/10}}{P_*n_*^h}
+ \ll F_0^{2.5}L^{O(1)}/n_*^h\le F_0^{-100}. \tag{12}\label{e12}
+\end{equation}
+
+\subsection{分组插值与初等网格结式论证}
+
+每个好终窗仅记录 $X,p,b_p,Y,Q,a,a_a$、各箱号以及样本素数及其继承标签 $a_j$，记录总数至多 $\exp(o(L^{.03}))$。按记录分组，把名单拉回为 $\mathcal U_l$，则组内每个 $(d,b_d)$ 在至少 $F_0^{-2}$ 比例的 $l$ 上满足 $b_d\equiv r_l-td\pmod l$（某 $t\in\mathcal U_l$）。
+
+取次数 $D=\lfloor QF_0^{-4}\rfloor$，由抽屉原理造出在所有上述模 $l$ 直线上恒为零的非零整系数多项式 $P(U,V)$，其系数高满足 $\log(2H_P)\ll 1+QF_0^{-96}$。若 $P(d,b_d)\ne0$ 则整除性给出下界 $\gg QF_0^{-2}$，与上界 $\log(2H_P)+O(DL+\log D)=o(QF_0^{-2})$ 矛盾，故全组整点均落在此曲线上。
+
+将 $P$ 在 $\mathbb R$ 上分解为至多 $2D$ 个不可约分量 $P_1$。在覆盖 $[0,m]^2$ 的 $R_1\times R_1$ 网格（边长 $S_1$）上，只要某阶偏导 $\partial_V^j P_1$（$0\le j\le D$）在格子的底、顶或左边不全同号就标记该格，至多标记 $6D(D+1)R_1$ 格；未标记格内不含零点。因路径横坐标 $d$ 互异，若 $P_1$ 非线性且含 $V$，对任意非零位移 $v$，若 $P_1\nmid P_1(\cdot+v)$ 则按 Gauss 引理其对 $V$ 的 Sylvester 结式非零且次数 $\le2D^2$，每位移至多贡献 $2D^2$ 对点；若 $P_1\mid P_1(\cdot+v)$ 则反复平移迫使不可约分量退化为直线。取 $R_1=\lfloor m^{.7}\rfloor,\ S_1=\lfloor m^{.35}\rfloor$，全部非线性分量总点数仅 $O(m^{.75})$，由 \eqref{e8} 其概率为 $o(1)$。
+
+余下至多 $\exp(L^{.03})$ 条直线。按 $H_1=\lfloor e^{2L^{.03}}\rfloor$ 沿主坐标分箱，排除每箱至多一点的稀疏线后，每条余线由同箱两点的差向量 $(a,b)$ 确定常数 $N=ab_d-bd$，约分 $N/a=B/A=C$ 得 $A\le H_1,\ |C|\le 2H_1 m$。置 $y=e^{L^{.1}}$，我们得到至多 $\exp(L^{.03})$ 个有理数名单，以 $1-o(1)$ 的概率每条路径上所有 $p\mid d,\ p>y$ 都与名单中\emph{同一个}有理数对齐（即 $Ar_p\equiv B\bmod p$）。
+
+\section{统一到同一个公共中心}\label{sec:center}
+
+我们证明存在\textbf{不依赖路径的同一个}既约有理数 $C=B/A$（$A>0$），使得
+\begin{equation}
+ A,\ |C|/m\le e^{L^{.04}},\qquad
+ \rho:=\sum_{\substack{y<p\le Z\\Ar_p\not\equiv B\bmod p}}\frac1p=o(1).
+ \tag{13}\label{e13}
+\end{equation}
+
+\paragraph{两段公共素数同步。}
+对任意首素数 $q$，首次回返均可恰由两枚素数 $p,p'$ 构成，满足 $.157\le\log p/L<.160$ 及 $.154\le\log p'/L<.156$，三元组出现概率 $\gg1/(qpp')$。名单中两个不同中心若同时对齐同一素数，则该素数必整除非零整数 $BA'-B'A$（绝对值 $\le2me^{3L^{.04}}$），故全部多重对齐素数的倒数和为 $o(1)$。给唯一对齐的素数染上对应中心颜色，独立按倒数抽 $q,p$ 同色概率必为 $1-o(1)$，而该概率至多为 $\max_C\Prb_q(C)$。由此锁死唯一中心 $C$，回到原分布即得
+\begin{equation}
+ \Prb(\text{存在 }p\mid d,\ p>y,\text{ 不与该 }C\text{ 对齐})=o(1). \tag{14}\label{e14}
+\end{equation}
+这控制了 $(m^{1/4},\sqrt m)$ 的失配倒数和；$[\sqrt m,Z]$ 总倒数和本身为 $o(1)$。
+
+\paragraph{较小素数不会被跳过，且只数首次失配。}
+在回返起点高度 $u_i\ge3L^{.1}$ 处，对任一紧带 $[a,b]\subset(0,1/3)$ 中满足 $\log p/u_i\in[a,b]$ 的素数 $p$，通过拼接固定奇数个降序后缀素数，由 \eqref{e7} 知下一回返以 $p$ 为首因子的条件概率至少 $c_{a,b}/p$。利用 \eqref{e7} 的尾界控制跳过测试带的概率小于 $1/2$（对 $.14L\le\log p\le(.25-\delta)L$ 则直接在初始窗口检验），确保每个失配素数 $p\in\cD\subset(y,m^{.25-\delta}]$ 均有正概率进入测试带。
+
+令 $\mathsf D$ 为某次回返首因子落入 $\cD$ 的事件（由 \eqref{e14} 有 $\Prb(\mathsf D)=o(1)$）。对每个 $p\in\cD$，仅在首次进入测试带且此前未发生失配时尝试；各成功事件两两互斥，故
+\[
+ \Prb(\mathsf D)\gg_\delta (c_\delta-\Prb(\mathsf D))\sum_{p\in\cD}1/p,
+\]
+无需预设失配和有界即可推出 $\sum_{p\in\cD}1/p=o(1)$。剩余 $[.25-\delta,.25]$ 带质量 $O(\delta)+o(1)$，先令 $m\to\infty$ 再令 $\delta\downarrow0$（中心与 $\delta$ 无关）即证 \eqref{e13}。
+
+\section{从薄素数层反推例外实特征}\label{sec:profile}
+
+下文仅需原覆盖假设与 \eqref{e13}。置
+\[
+ H=m e^{4L^{.04}},\quad R=e^{L^{.2}},\quad V=e^{L^{.4}},
+ \quad z=e^{10\sqrt L},\quad J=\lceil L^{.06}\rceil .
+\]
+重定义 $\cP$ 为 $p\le y$ 且 $p\nmid A$、$Ar_p\not\equiv B\bmod p$ 的素数，记 $a\in\cP^\infty$ 为仅含 $\cP$ 中素因子的正整数，赋予概率测度 $\Prb(a)=g(a)/a$，其中 $g(a)=\prod_{p\in\cP,\ p\nmid a}(1-1/(p-1))$。有 $\Prb(a>R)=o(1)$。记 $\zeta_\sigma$ 为 $[0,m)$ 中 $\sigma(Ax-B)>0$ 部分的长度占比（$\sigma=\pm1$）。定义候选点集
+\begin{equation}
+ \cB'=\left\{x\in[0,m)\cap\Z:
+ \begin{array}{l}
+ Ax-B=\sigma a r,\ a\in\cP^\infty,\ a\le R,\ r>m^{.9}\text{ 为素数},\\
+ x\not\equiv r_p\bmod p\quad(p\le y)
+ \end{array}\right\}. \tag{15}\label{e15}
+\end{equation}
+每个点表示唯一，且对 $y<p\le Z$ 均避开中心类 $B/A$，故只可能被失配类或大于 $Z$ 的原表素数命中。在每条失配进程内用 \eqref{e3} 估至多 $O(M/p)$ 点，全覆盖假设给出
+\begin{equation}
+ |\cB'|\ll M\rho+k(m/Z+1)=o(M). \tag{16}\label{e16}
+\end{equation}
+
+\subsection{共同例外实零点项}
+
+采用 Thorner--Zaman \cite[Corollary~1.4, Remark~1.5]{TZ}：对既约类 $c\bmod D$（$D\ge2$）及 $t\ge D^{12}$，
+\begin{equation}
+ \begin{split}
+ \vartheta(t;D,c)
+ &=\frac{t-\chi(c)t^\beta/\beta}{\ph(D)}
+       \left(1+O(\mathcal E(t,D))\right),\\
+ \mathcal E(t,D)&=e^{-c_1\log t/\log D}
+       +\exp\left\{-c_1\frac{(\log t)^{3/5}}{(\log\log t)^{1/5}}\right\}.
+ \end{split}\tag{17}\label{e17}
+\end{equation}
+仅当存在满足 $1-\beta\le1/(13\log(3D))$ 的实零点时保留第二项。由 McCurley 唯一性，在导子 $f\le V$ 的本原非主实特征中至多存在一对 $(\chi,\beta)$ 满足 $1-\beta\le1/(13\log(3V^2))$。记 $\la=1-\beta$，无此对时修正项置零。
+
+固定 $a\le R,\sigma$（$g(a)>0$），记 $r$ 的区间 $I\subset(m^{.9},H]$（$|I|\le Y=mA/a$）。活跃素数包括 $p\mid A$（$v_p=1/p$）与 $p\in\cP,\ p\nmid a$（$v_p=1/(p-1)$），局部积 $V_a=\prod(1-v_p)=(\ph(A)/A)g(a)$。取 $2J,2J+1$ 阶 Bonferroni 截断，对交集模数 $Ad$（$\log d=O(L^{.16})$）应用 \eqref{e17} 并分部求和，得
+\begin{equation}
+ \frac1{\ph(Ad)}
+ \left\{\int_I\frac{1-\one_{f\mid Ad}\chi(b_d)t^{-\la}}{\log t}\,\dd t
+            +O(H e^{-c_2\sqrt L})\right\}. \tag{18}\label{e18}
+\end{equation}
+标量乘积补尾按 $|I|\le mA/a$ 对 $a,\sigma$ 求和仅付 $O(M(A/\ph(A))(1+\log R)e^{-c_3L^{.06}\ell})=o(M)$（不可粗乘 $R$），而解析误差即使乘 $2R$ 仍为 $o(M)$。记 $s_0=f/(f,A)$，可得归一化例外系数
+\begin{equation}
+ c_{a,\sigma}=\mu(s_0)\chi(b_{s_0})
+       \prod_{p\mid s_0}\frac{v_p}{1-v_p},\qquad
+ |c_{a,\sigma}|\le1, \tag{19}\label{e19}
+\end{equation}
+进而得到素数层渐近展开
+\begin{equation}
+ |\cB'|/M=1-e^{-\la L}\sum_\sigma\zeta_\sigma\E_a c_{a,\sigma}+o(1).
+ \tag{20}\label{e20}
+\end{equation}
+
+\subsection{导子整除性与特征符号}
+
+由 \eqref{e16} 与 \eqref{e20} 必须存在共同例外零点对，且 $\la L=o(1)$、加权期望趋于 $1$。若奇素数 $p\mid s_0$，则 $p\mid A$ 时因子至多 $1/2$，$p\ge5,\ p\nmid A$ 时至多 $1/3$，$p=3\nmid A$ 时活跃概率至多 $1/2$，均与期望趋于 $1$ 矛盾。故 $s_0\in\{1,2\}$ 且 $f\mid 2A$。记 $U_0=[A,f]$（若 $f\nmid A$ 则预取未禁的模 $2A$ 升类），于是基类特征值在支撑上恒为 $\pm1$，且
+\begin{equation}
+ \sum_\sigma\zeta_\sigma
+ \sum_{\substack{a\le R\\ c_{a,\sigma}=1}}g(a)/a=1-o(1),
+ \qquad
+ \la\gg f^{-1/2}\ge\exp(-O(L^{.04})). \tag{21}\label{e21}
+\end{equation}
+第二式取自 \cite[(1.2), $\epsilon=1/2$]{TZ}（常数有效）；附录~\ref{app:elementary} 另给出初等替代下界。
+
+\section{正特征分支中的剩余质量}\label{sec:mass}
+
+记 $\cB\subset\cB'$ 为限制在 $c_{a,\sigma}=1$ 上的候选集。对 $m^{.9}\le t\le H$ 有 $(1-t^{-\la})/\log t=\la(1+O(\la L))$。对任一失配素数 $y<q\le z$，模数 $U_0dq$ 仍诱导同一例外特征，复刻 \eqref{e18} 与截断误差预算得
+\begin{equation}
+ |\cB|=(1+o(1))\la m,\qquad
+ \#\{x\in\cB:x\equiv r_q\bmod q\}\ll\la m/q
+       \quad(y<q\le z\text{ 失配}). \tag{22}\label{e22}
+\end{equation}
+
+\paragraph{非负控制权。}
+将 $\cB$ 定义中“$r$ 为素数”放宽为“$r>m^{.9}$ 且 $r$ 的每个素因子大于 $y$”，赋予权 $W(x)=(1*\chi)(r)=\sum_{d\mid r}\chi(d)$（其余点置零）。于是 $0\le W(x)\le\tau(r)$ 且在 $\cB$ 上 $W=2$。我们证明
+\begin{equation}
+ W_*:=\sum_x W(x)\ll\la m. \tag{23}\label{e23}
+\end{equation}
+平方因子 $p^2\mid r$（$p>y$）贡献 $O(HL/y)=o(\la m)$；$V$-光滑尾因子由 Rankin 界（$\xi=1-1/\log V$）贡献 $O(H^\xi(\log V)^2)=o(\la m)$。对其余平方自由尾数，正权要求每个素因子满足 $\chi(p)=1$，由 \eqref{e17} 与分部求和得
+\begin{equation}
+ \sum_{\substack{y<p\le H\\\chi(p)=1}}1/p\ll\la L=o(1). \tag{24}\label{e24}
+\end{equation}
+将余下尾数写作 $r=bs$（$s>V$ 为最大素因子）。对固定的平方自由 $b$（$\chi(b)=1$），用 \eqref{e17} 控制素数 $s>V$ 个数得
+\begin{equation}
+ \#s\ll\frac{\la m g(a)}{ab}. \tag{25}\label{e25}
+\end{equation}
+再因 $W=2\cdot2^{\omega(b)}$，由 \eqref{e24} 对 $b,a$ 求和即得 \eqref{e23}。
+
+\smallskip\noindent
+\textit{关于 Lean~4 形式化变体的说明。} 在 \file{JacobsthalComplete.lean} 中，Lean~4 证明用一段初等分拆替代了上面的 Rankin 光滑数界，以避免改变 Page 截点：对 $\omega(r)\ge J=\lfloor L^{.06}\rfloor$ 的平方自由尾数直接用子集乘积界 $N2^{-J}e^4$ 控制，其余满足 $r>m^{.9}$ 的尾数必含素因子 $s>\exp(L^{.9})$，此时 $\sqrt{\log(H/(ab))}\ge L^{.45}$，可直接沿用同一组 Page 家族，得到一致显式控制 $W_*\le(16e^2+1)\la m$（$\la L\le1/36$）。
+
+\section{大模数双曲线估计与最终矛盾}\label{sec:final}
+
+对每个失配素数 $z<q\le m^{.55}$（同样允许 $\lceil m^{.55}\rceil$），我们证明单侧估计
+\begin{equation}
+ \sum_{x\equiv r_q\bmod q} W(x)
+          \le \big(W_*+o(\la m)\big)/q. \tag{26}\label{e26}
+\end{equation}
+
+\subsection{逐模双曲线估计与初等四次矩}
+
+令 $f\mid U$、$\log U=O(L^{.16})$、$c\bmod U$ 任意、$b_0\not\equiv0\bmod q$，对任意子区间 $I\subset(m^{.9},H]$ 一致有
+\begin{equation}
+ \left|\sum_{\substack{r\in I\\r\equiv c\bmod U}}
+ \left(\one_{r\equiv b_0\bmod q}-1/q\right)(1*\chi)(r)\right|
+ \ll (m/q)e^{-c_4\sqrt L}. \tag{27}\label{e27}
+\end{equation}
+展开 $r=ut$（权 $\chi(u)$），固定 $u,t\bmod U$（至多 $U^2=e^{o(\sqrt L)}$ 对），按公比 $1+\Delta$（$\Delta=e^{-\sqrt L}$）切分两轴。在单个整矩形上，两条公差 $U$ 的进程满足 $ut\equiv b_0\bmod q$ 的对数与均匀项 $1/q$ 之差绝对值至多
+\begin{equation}
+ \ll (1+\sqrt H/q)q^{3/4}(1+\log q)^2+H/q^2. \tag{28}\label{e28}
+\end{equation}
+证明不依赖代数几何 Weil 界：将短轴按周期 $q$ 分块并删零类（费用至多 $(S/q)T'/q$）；完整长周期与均匀项精确抵消；对余段展开归一 Fourier 系数（绝对和 $O(1+\log q)$），出现 Kloosterman 和 $K(j,k)=\sum_{u\in\mathbb F_q^\times}e_q(ju+k/u)$。由正交性，$\sum_{j,k}|K(j,k)|^4$ 等于 $q^2$ 乘满足 $u+v=u'+v'$ 且 $1/u+1/v=1/u'+1/v'$ 的非零四元组数，至多 $3(q-1)^2$。利用 $(cj,k/c)$ 的 $(q-1)$ 重对称性即得初等四次矩界 $|K(j,k)|^4\le3q^2(q-1)$，从而证出 \eqref{e28}。
+
+将全部 $O(\Delta^{-2}L^2)$ 个矩形与跨端点矩形的边界格点 $O(H\Delta L+\sqrt H)$ 加总，除以 $m/q$ 后，因 $q^{7/4}/m\le m^{-.0375}$、$\sqrt H q^{3/4}/m\le m^{-.0875+o(1)}$ 及 $q>e^{10\sqrt L}$，即证 \eqref{e27}。
+
+\subsection{恢复低位禁类与导出矛盾}
+
+对固定的 $a,\sigma$，每个 $p\le y$ 至多禁两个升类。使用非负权 $(1*\chi)(r)$ 作 $2J,2J+1$ 阶 Bonferroni 截断，总交集升类选择仅 $e^{O(L^{.2})}$ 个，逐项应用 \eqref{e27} 合计误差 $o(\la m/q)$。相邻截断之差由无同余条件下的最高阶约数和控为 $o(\la m)$（关键用到 $J=\lceil L^{.06}\rceil$ 与 \eqref{e21}），即得 \eqref{e26}。
+
+最后，对 $x\in\cB$ 与 $y<q\le m^{.55}$ 总有 $q\nmid Ax-B$，故对齐类删不掉任何候选点。失配类由 \eqref{e22}、\eqref{e23}、\eqref{e26} 与 $W=2$ 每条至多删 $O(\la m/q)$ 点：$y<q\le Z$ 的失配倒数和为 $\rho=o(1)$；$Z<q\le m^{.55}$ 仅计原表至多 $k$ 个素数，倒数和至多 $k/Z=o(1)$；大于 $m^{.55}$ 的原表素数至多删 $k(m^{.45}+1)=m^{.95+o(1)}=o(\la m)$ 点。因此至少仍有
+\[
+ (1+o(1))\la m-O(\la m)(\rho+k/Z)-m^{.95+o(1)}=(1-o(1))\la m>0
+\]
+个点未被原表覆盖，与第 1 节全覆盖反设矛盾，定理~\ref{thm:main} 证毕。 \hfill$\square$
+
+\appendix
+
+\section{初等实零点间距替代下界}\label{app:elementary}
+
+在 \eqref{e21} 中，可用初等有效下界 $\la\gg1/(f\log^2(3f))$ 替代 $f^{-1/2}$（不替代素数分布公式 \eqref{e17}）。取 $w(t)=e^{-t}-e^{-2t}$ 与 $X\ge1$，展开约数和得
+\[
+ \sum_{n\ge1}(1*\chi)(n)w(n/X)=\sum_{d\ge1}\frac{\chi(d)}{2\sinh(d/X)}=\frac X2 L(1,\chi)+O(f).
+\]
+左侧逐项非负且 $[X,2X]$ 内每个平方数贡献绝对正常数，取 $X=Cf^2$ 得有效界 $L(1,\chi)\gg1/f$。在 $[\beta,1]$ 上对 $L'(\sigma,\chi)$ 截断在 $f$ 处得 $|L'(\sigma,\chi)|\ll\log^2(3f)$，由实中值定理即得 $\la=1-\beta\gg1/(f\log^2(3f))$。
+
+\section{常数依赖与可有效化选参次序}\label{app:effective}
+
+纸笔证明的每一步（第 1--3 节的局部大筛与有效 PNT、第 3--5 节的收缩/取样/插值/结式、第 6--7 节保留例外项的有效素数定理及附录~\ref{app:elementary}、第 8 节的四次矩双曲线）均不依赖非有效紧性原理。若固定足够小的 $\eta>0$，按“先定 $\rho_0$ 使 $1/20$ 检验与 $C''\rho_0<1/4$ 成立 $\to$ 定 $\delta$ $\to$ 定 $\eta$ $\to$ 定充分大阈值 $k_0$”的无循环次序选参，原则上可得到有效的常数 $c,C,k_0$（本文未计算具体数值）。
+
+\section{无条件 Lean 4 形式化与五次独立核验}\label{app:lean}
+
+定理~\ref{thm:main} 已在 \textbf{Lean~4.36.0} 中完成无条件形式化，全部本地模块在 \texttt{autoImplicit=false}、\texttt{relaxedAutoImplicit=false}、\texttt{warningAsError=true} 下编译通过，零 \texttt{sorry}、零自定义公理。
+
+\smallskip\noindent
+\textbf{锁定依赖与文件指纹（SHA-256）：}
+\begin{itemize}
+\item Lean \texttt{4.36.0}（commit \texttt{\small 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9}）
+\item Mathlib：\texttt{\small fc4f59e577feb1a4956671bc04ac18aaaf8cd842}
+\item Goldbach 证明仓：\texttt{\small db8f5430ed530c5e27ef5c3cd4e66cd443203cff}
+\item 完整源码包 \file{Jacobsthal-H2-2026-12-14-h2.zip}（676,636 字节）：\\
+  \texttt{\small d13efec37528ae777d44f73ce27e220d9cb57d7b7eb29eb060e3cd22e162977d}
+\item 离线内核包 \file{Jacobsthal-H2-2026-12-14-proof.zip}（127,802,224 字节）：\\
+  \texttt{\small 1af5cb5074b8902d23d53927786b83a5586fd4be55cd5c0d1155231a1a37a0cf}
+\item 导出闭包 \file{h2-export.jsonl}（790,824,445 字节，66,545 条定理记录）：\\
+  \texttt{\small 746f3912ae9a12fb509064a4b173df25ce8e02ebaab31a3008161006b27fb490}
+\end{itemize}
+
+\paragraph{四条无条件顶层定理（\file{JacobsthalUnconditional.lean}）。}
+\begin{quote}\small\ttfamily\raggedright
+Jacobsthal.h2 : Jacobsthal.Target\\[3pt]
+Jacobsthal.superlog (power : $\mathbb{R}$) :\\
+\hspace*{1em}Tendsto (fun k $\mapsto$ (jacobsthal k : $\mathbb{R}$) * (log k)\^{}power / k\^{}2) atTop ($\mathcal{N}$ 0)\\[3pt]
+Jacobsthal.interval\_saving :\\
+\hspace*{1em}$\exists$ rate constant : $\mathbb{R}$, 0 $<$ rate $\wedge$ 0 $<$ constant $\wedge$\\
+\hspace*{1em}$\forall^{\text{f}}$ k in atTop, $\forall$ n : $\mathbb{N}$, n $\neq$ 0 $\to$ n.primeFactors.card $\le$ k $\to$\\
+\hspace*{1em}$\forall$ start : $\mathbb{Z}$, $\exists$ point : $\mathbb{N}$,\\
+\hspace*{2em}(point : $\mathbb{R}$) $<$ constant * (k\^{}2 * exp (-rate * log (log k)\^{}2)) $\wedge$\\
+\hspace*{2em}Int.gcd (start + point) n = 1\\[3pt]
+Jacobsthal.jacobsthal\_eq\_sup (k : $\mathbb{N}$) : jacobsthal k = sSup (gapValues k)
+\end{quote}
+其中 \file{Jacobsthal.interval\_saving} 仅使用标准库原生定义，不依赖任何自定义概念即可肉眼核对；Lean~4 中函数应用优先级高于幂运算，故 \texttt{log (log k)\^{}2} 确为 $(\log\log k)^2$，且由 \file{Jacobsthal.superlog} 交叉印证。虽然 \file{Target} 陈述为充分大的 $k$，但 \file{JacobsthalBase.lean} 中的 \file{elementary\_upper} 已无条件证明每个有限 $k$ 的 $h(k)$ 有限，故放大 $C$ 即等价覆盖一切 $k\ge3$。
+
+\paragraph{四层独立验证与跨平台回放。}
+（i）\file{JacobsthalAudit.lean} 审计全部 353 个本地模块（1,408 条显式定理、2,592 条总声明），仅用标准三公理；（ii）无旧本地缓存的单进程合并复编通过；（iii）清空 \texttt{LEAN\_PATH} 后通过 \texttt{leanchecker --from-export} 回放 66,545 条导出闭包的完整证明项，输出 \texttt{Lean default kernel accepts the solution}；（iv）另有四次独立第三方核验全部通过：\texttt{@maoyz-mingrilihuayimeng}（macOS Apple Silicon，含 2,078 条声明的独立 AST 序列化比对）、\texttt{@Lmiaowo}（Windows~x64，含假命题 \texttt{InvalidCheck} 反例拒收对照）、\texttt{@d4clvt}（Windows~x64，含 6 项顶层定义审查）及 \texttt{@HMS-Renown}（Windows~11~x64，含全量源码扫描与 Banthia 2026-12-04 文献对照）。
+
+\paragraph{离线一键复验命令（无需 Mathlib / Lake）。}
+\begin{quote}\footnotesize\ttfamily\raggedright
+python verify/Replay-H2.py h2-export.jsonl --sha256\\
+\hspace*{1em}746f3912ae9a12fb509064a4b173df25ce8e02ebaab31a3008161006b27fb490
+\end{quote}
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.12\linewidth}>{\raggedright\arraybackslash}p{.38\linewidth}>{\raggedright\arraybackslash}p{.45\linewidth}@{}}
+\toprule
+证明部分 & 对应已核验 Lean 模块 & 形式化内容与说明\\
+\midrule
+定义与入口 & \file{Base}, \file{Intervals}, \file{Scales}, \file{Unconditional} &
+CRT 等价、初等有限上界、负起点、上确界可达性与无条件主定理。\\
+(2)--(5) & \file{Sieve}, \file{Root}, \file{Buchstab}, \file{Far}, \file{Boundary}, \file{Linear*}, \file{Concrete} &
+真长度未取整高度计数、任意阶 Mertens 乘积（$N=3022$）与 \file{Boundary.Data} 具体实例。\\
+(6)--(8) & \file{Excursion}, \file{Range}, \file{Balance}, \file{Iterate}, \file{PathLaw}, \file{Samples} &
+无条件离散尾矩界、首次回返、增长轮数、路径唯一解码与终窗概率律。\\
+(9)--(12) & \file{Denominator}, \file{List}, \file{BandSieve}, \file{Interpolation}, \file{Grid*}, \file{Sylvester*}, \file{LinePaths} &
+可增长笛卡尔取样、加性大筛密度 $F_*^{-100}$、分组插值与初等网格+结式提取直线。\\
+(13)--(14) & \file{CenterPaths}, \file{CommonPaths}, \file{Bridge*}, \file{Interior}, \file{Rho} &
+公共有理中心同步与全段失配倒数和 $\rho\to0$（\file{Linear.endpoint}）。\\
+(15)--(22) & \file{Layer}, \file{Scarcity}, \file{PageChoice}, \file{PsiAP}, \file{MassFormulas}, \file{SmallFiber} &
+共同 Page 实零点选择、带例外项的 $\vartheta(x;D,c)$、\file{Character.Profile} 与小模数纤维（至 $\exp(L^{.30})$）。\\
+(23)--(28) & \file{Kloosterman}, \file{Completion}, \file{Rectangle}, \file{HyperInterval}, \file{RoughFiber}, \file{Complete} &
+初等四次矩 $|K(j,k)|^4\le3q^3$、曲边双曲线夹逼（至 $\lceil m^{.55}\rceil$）、低位恢复与 $W_*\le(16e^2+1)\la m$ 最终矛盾。\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{上游库致谢与有效性备注。}
+形式化复用了锁定版 Goldbach 仓中源自 \texttt{lixiang90} 的三组上游模块：
+\begin{quote}\small\ttfamily\raggedright
+AnalyticNumberTheory-Lean,\\
+MontgomeryVaughan1973ExplicitBrunTitchmarsh,\\
+Conjectures.Erdos.EpsMrtMajorArc.P008.
+\end{quote}
+所用定理涵盖加权粗糙筛、Selberg 下分母、Farey 大筛、Mertens 估计、线性筛、PNT、Page 定理、零点自由区、Siegel 界与显式 $\psi(x;\chi)$（构建时以 \texttt{H2ANT} 命名空间隔离）。因 \file{JacobsthalPageChoice.lean} 调用了指数 $1/2$ 的 \file{siegel\_zero\_bound}，Lean 认证的常数非有效。
+
+\begin{thebibliography}{9}
+\bibitem{Ba}
+R.~Banthia, \emph{A logarithmic gain for unrestricted prime coverings},
+2026 年 12 月 4 日，
+\href{https://github.com/anotb/erdos-687-log-gain}{GitHub 仓库} 与
+\href{https://palomar-registry.org/entry?id=PALOMAR-2026-12-04-000091\&version=1}{Palomar Registry PALOMAR-2026-12-04-000091}。
+在 Lean~4 中证明 $h(k)=O(k^2/(\log k)^{1/8})$ 及 $Y(x)=O(x^2/(\log x)^{2+1/8})$。
+
+\bibitem{Iw}
+H.~Iwaniec, \emph{On the problem of Jacobsthal},
+Demonstratio Mathematica \textbf{11} (1978), no.~1, p.~226，
+\href{https://doi.org/10.1515/dema-1978-0121}{doi:10.1515/dema-1978-0121}。
+
+\bibitem{JY}
+D.~R.~Johnston and A.~Yang,
+\emph{Some explicit estimates for the error term in the prime number theorem},
+\href{https://arxiv.org/pdf/2204.01980v2\#page=2}{arXiv:2204.01980v2}, 2022 年 4 月 20 日，Corollaries~1.2--1.3。
+
+\bibitem{MV}
+H.~L.~Montgomery and R.~C.~Vaughan,
+\emph{The large sieve}, Mathematika \textbf{20} (1973), 119--134，
+\href{https://doi.org/10.1112/S0025579300004708}{doi:10.1112/S0025579300004708}。
+
+\bibitem{OAI}
+OpenAI, \emph{A quadratic bound for Jacobsthal's function},
+2026 年 9 月 25 日，
+\href{https://github.com/openai/math/tree/main/preprints/A-quadratic-bound-for-Jacobsthals-function-September-25-2026/build}{Theorem~1.1}，给出 $h(k)\le Ck^2/(\log\log(3k))^2$。
+
+\bibitem{TZ}
+J.~Thorner and A.~Zaman,
+\emph{Refinements to the prime number theorem for arithmetic progressions},
+\href{https://arxiv.org/pdf/2108.10878v2}{arXiv:2108.10878v2}, 2021 年 9 月 21 日，pp.~1--3：McCurley 唯一性、式~(1.2)、Corollary~1.4 与 Remark~1.5。
+\end{thebibliography}
+
+\end{document}

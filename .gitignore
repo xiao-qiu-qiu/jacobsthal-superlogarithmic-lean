@@ -1,0 +1,29 @@
+# Lean / build artifacts
+*.olean
+*.ilean
+*.trace
+.lake/
+build/
+checked/
+proof-recheck/
+proof_verify/
+
+# Large offline proof export (distributed via GitHub Releases)
+*.jsonl
+Jacobsthal-H2-2026-12-14-proof.zip
+Jacobsthal-H2-2026-12-14-h2.zip
+
+# TeX auxiliary files
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

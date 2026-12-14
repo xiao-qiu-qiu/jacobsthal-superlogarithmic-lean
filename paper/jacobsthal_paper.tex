@@ -1,0 +1,1585 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=27mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{18,61,102}
+\usepackage[hypertexnames=false,colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+ pdftitle={A superlogarithmic saving for Jacobsthal's function},
+ pdfsubject={A proof for arbitrary sets of primes and its unconditional Lean 4 formalization}]{hyperref}
+\usepackage{url}
+\urlstyle{same}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\la}{\lambda}
+\newcommand{\ep}{\varepsilon}
+\newcommand{\ph}{\varphi}
+\newcommand{\rad}{\operatorname{rad}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\li}{\operatorname{li}}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cE}{\mathcal E}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cR}{\mathcal R}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\ee}{\mathrm e}
+\newcommand{\inv}[1]{\overline{#1}}
+\newcommand{\sm}[1]{\text{\scriptsize #1}}
+\newcommand{\file}[1]{\texttt{\small #1}}
+\newcommand{\sq}{\sqrt m}
+\newcommand{\eb}[1]{\exp\!\left(#1\right)}
+\newcommand{\Leg}[1]{\left(\frac{#1}{p}\right)}
+\allowdisplaybreaks[2]
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{2}
+\begin{document}
+\begin{center}
+{\small\color{ink}\scshape Preprint \quad / \quad Lean 4 Formalized Edition \quad / \quad 14 December 2026}\\[12pt]
+{\LARGE\bfseries A superlogarithmic saving for\\[4pt] Jacobsthal's function}\\[9pt]
+{\large Arbitrary sets of primes, with an unconditional Lean 4 formalization}
+\end{center}
+
+\begin{abstract}
+Write $h(k)$ for the longest gap between consecutive integers coprime
+to a modulus with at most $k$ distinct prime factors. We prove
+$h(k)\ll k^2\exp\{-c(\log\log k)^2\}$ with an absolute $c>0$.
+An assumed covering yields near equality in an upper sieve on many
+short progressions. Sampling a product of small prime sets gives
+short lists of residues; interpolation and the common primes on
+different paths turn those lists into a single rational centre.
+The prime number theorem in progressions then forces a real
+exceptional character. A nonnegative weight and a count of modular
+hyperbolas show that even this case leaves an uncovered integer.
+The saving beats every fixed power of $\log k$ but gives no fixed
+power saving in $k$.
+\end{abstract}
+
+\noindent\textbf{Verification and AI contribution statement.}
+Theorem~\ref{thm:main} has been unconditionally formalized in Lean~4.36.0,
+including the self-contained integer-interval statement
+\file{Jacobsthal.interval\_saving} and the arbitrary-logarithmic-power
+corollary \file{Jacobsthal.superlog}. The 353 local proof modules contain
+1,408 explicit theorems and lemmas (2,592 theorem declarations audited),
+with transitive axioms restricted to \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. The complete
+66,545-theorem exported dependency closure passed empty-environment
+\texttt{leanchecker} replay
+(\texttt{Lean default kernel accepts the solution}) on the author's
+machine and in four independent cross-platform verifications (macOS Apple
+Silicon and Windows~x64); see Appendix~\ref{app:lean}. While
+Appendices~\ref{app:elementary}--\ref{app:effective} outline an effective
+paper route, the Lean~4 formalization invokes the library's Siegel bound
+at exponent $1/2$ and therefore certifies non-effective constants. The
+bound yields no fixed power saving $O(k^{2-\delta})$ and does not provide
+a quantitative lower bound on the number of survivors when sieving past
+$\sqrt m$. External peer review and priority assessment remain open.
+
+\smallskip\noindent
+This work was conducted through human--AI collaboration. The core
+mathematical proof, including its exploration, derivation, refinement,
+and formalization in Lean~4, was developed primarily by AI systems
+(Dots and Codex, GPT-6.3-Astra), building on Mathlib and pinned community
+formalizations in the Goldbach proof repository (notably by
+\texttt{lixiang90}). Gemini~4~Neon (Antigravity) assisted with
+independent top-level checks, verification packaging, manuscript updates,
+and repository preparation. Human contributors were responsible for problem
+selection, research direction, workflow orchestration, coordination of
+independent verification, academic integrity review, and manuscript
+preparation, and assume responsibility for the published results.
+\newpage
+\tableofcontents
+\newpage
+\section{Coverings and the square-root boundary}
+Let $j(n)$ be the least positive integer $H$ such that every $H$
+consecutive integers contain one coprime to $n$. Write $\omega(n)$
+for the number of its distinct prime factors and
+$h(k)=\sup_{\omega(n)\le k}j(n)$. Then $h(k)-1$ is the largest length
+of an interval covered by one forbidden residue class for each of at
+most $k$ different primes. Indeed, translate the interval to start at
+zero; conversely, use the Chinese remainder theorem (CRT) to choose
+a common translation taking all the prescribed classes to zero.
+For fixed $k$, inclusion--exclusion leaves at least $N2^{-k}-2^k$
+points in an interval of length $N$, so even the finitely many
+small values of $k$ require no ineffective bound.
+
+\begin{theorem}\label{thm:main}
+There are absolute constants $c,C>0$ such that, for $k\ge3$,
+\begin{equation}
+ h(k)\le Ck^2\exp\{-c(\log\log k)^2\}. \tag{1}\label{e1}
+\end{equation}
+\end{theorem}
+
+Iwaniec \cite[p.~226, theorem and corollary]{Iw} proved
+$h(k)-1\ll k^2\log^2 k$ for arbitrary primes. His theorem also counts
+many coprime integers on a longer interval. Theorem~1.1 of
+\cite{OAI} gives $h(k)\ll k^2/(\log\log(3k))^2$ for $k\ge1$.
+Banthia \cite{Ba} subsequently established the fixed logarithmic gain
+$h(k)\ll k^2/(\log k)^{1/8}$ (and $O(x^2/(\log x)^{2+1/8})$ for
+coverings by all primes up to $x$), also formalized in Lean~4.
+Theorem~\ref{thm:main} advances this from the fixed exponent $1/8$ to an
+arbitrary fixed power of $\log k$, since
+$k^2\exp\{-c(\log\log k)^2\}=o(k^2/(\log k)^D)$ for every fixed $D>0$.
+These are comparisons, not hypotheses of the argument.
+All logarithms are natural. The letters $p,q$ normally denote primes.
+
+Suppose \eqref{e1} fails. For $\eta=1/i\downarrow0$ we can choose
+arbitrarily large $k=k_i$ with $s=\log\log k$, $\eta s\to\infty$,
+and $h(k)>2k^2e^{-\eta s^2}$. Thus $[0,m)\cap\Z$ is covered as above,
+where
+\[
+ m=\lceil k^2 e^{-\eta s^2}\rceil,\quad
+ L=\log m,\qquad \ell=\log L,\qquad M=m/L,\qquad
+ Z=\sqrt m\,e^{\eta\ell^2}.
+\]
+Complete the table of classes $r_p$ arbitrarily at primes not in the
+cover. Since $\ell=s+\log 2+o(1)$, we have $Z/k\ge e^{\eta s^2/3}$,
+$k/Z=o(L^{-D})$ for every fixed $D$, and $k=m^{1/2+o(1)}$. At most
+$k(m/Z+1)$ points avoid the classes through $Z$.
+
+Let $T$ count the points avoiding the classes for $p<\sqrt m$.
+Inside a class for $\sqrt m\le p\le Z$ the surviving points occupy
+an interval of indices of length $X=m/p+O(1)$ and miss a class
+at every prime below $\sqrt X$. The upper bound of
+Section~\ref{sec:sieve} gives $O(M/p)$ points in this class. Hence
+\begin{equation}
+ \frac{L^2T}{m}\ll o(1)+L\sum_{\sqrt m\le p\le Z}\frac1p
+ \ll 1+\eta\ell^2=o(\ell^2). \tag{2}\label{e2}
+\end{equation}
+For the second inequality one may split the range of $\log p$ into
+unit intervals and use $\vartheta(x)\ll x$. All small-$o$ assertions
+below refer to the sequence just chosen, not to every fixed $\eta$.
+
+\section{Signed errors on genuine intervals}\label{sec:sieve}
+On an interval of $X$ consecutive integers with arbitrary classes
+let $T(X,v)$ count the survivors for $p<X^{1/v}$; put $u=\log X$.
+Use the linear sieve functions in the following normalization:
+$P_+=U=2$ up to $v=3$, $P_-=B=0$ up to $v=2$, on $v\ge1/2$,
+and thereafter
+\[
+ U'(v)=\frac{B(v-1)}{v-1},\qquad B'(v)=\frac{U(v-1)}{v-1}.
+\]
+We use right derivatives at breakpoints. For $v\ge1$,
+$U(v)-B(v)=2\rho_D(v-1)$, with $\rho_D=1$ on $[0,1]$ and
+$t\rho_D(t)=\int_{t-1}^t\rho_D(w)\,\dd w$ for $t\ge1$.
+Thus $0\le\rho_D(t)\le 1/\lfloor t\rfloor!$. Also
+$\Omega(v)=(U(v)+B(v))/(2v)$, extended by zero below 1, is $1/v$
+on $[1,2]$ and $(v\Omega(v))'=\Omega(v-1)$ above 2.
+On $[n,n+1]$, $n\ge2$, its values are averages of $\Omega(n)$
+and values on the preceding interval, with weight at least
+$n/(n+1)$ at $\Omega(n)$. The ranges are nested and their lengths
+decrease by a factor at least $n+1$. The limit is $e^{-\gamma}$:
+the Laplace transform satisfies
+$1+\widehat\Omega(z)=\exp(\int_z^\infty e^{-t}\,\dd t/t)$
+by the differential equation, including the unit jump of
+$v\Omega(v)$ at 1. Multiply by $z$ and let $z\downarrow0$,
+using $\Gamma'(1)=-\gamma$. In particular $P_i(v)-ve^{-\gamma}$
+and its first derivative decay faster than any fixed exponential.
+Here and below a sign $i$ is also the number $1$ or $-1$.
+
+\begin{lemma}\label{lem:sieve}
+Uniformly in the table, for sufficiently large $X$ and
+$1/2\le v\le1000\log u$,
+\begin{equation}
+ u\delta_i(X,v)\ge -K f_0(v),\qquad
+ \delta_i=i(P_i(v)-uT(X,v)/X),\qquad
+ f_0(v)=e^{-1.01\max(v,3)} \tag{3}\label{e3}
+\end{equation}
+with an absolute $K$. For $v\le2$ one has $uT(X,v)\le2X$.
+\end{lemma}
+\begin{proof}
+\textit{Exact boundary.} Take $Q=\lceil\sqrt X\rceil-1$. By the
+local-spacing large sieve \cite[Corollary~1]{MV}, for nonempty
+survivors and $v\le2$,
+\[
+ \frac{X}{T(X,v)}\ge
+ \sum_{d\le Q}\frac{\mu^2(d)}{\ph(d)(1+3dQ/(2X))}.
+\]
+Indeed every prime up to $Q$ has a missing class. The harmonic sum
+\[
+ H(t)=\sum_{d\le t}\frac{\mu^2(d)}{\ph(d)}
+ =\log t+C_0+o(1),\qquad
+ C_0=\gamma+\sum_p\frac{\log p}{p(p-1)}>1.10
+\]
+follows by convolution with $1/n$: the other multiplicative factor
+takes the values $1/(p(p-1))$ and $-1/(p(p-1))$ at $p,p^2$, and
+zero at higher powers. Its absolute logarithmic moment is finite.
+By partial summation the loss from $H(Q)$ tends to
+$\int_0^1(3/2)/(1+3t/2)\,\dd t=\log(5/2)<0.917$.
+This proves the exact assertion for all sufficiently large integers
+$X$, without needing a specified numerical threshold.
+
+\smallskip\noindent
+\textit{Descent without repeated rounding.} Keep the actual points
+of a progression $b+en\in[0,X)$, $0\le b<e$, but use the height
+$h=\log(X/e)$, so that the actual length differs from $e^h$ by
+at most one. With $T(t)$ denoting its count after sieving for
+$p<e^t$, set
+\[
+ D_i(h,t)=i\{hP_i(h/t)-h^2e^{-h}T(t)\},\qquad c(h)=h/(1000\log h).
+\]
+Whenever $c(h)\le a\le t\le h/2$, expose the first hit with
+$a\le\log p<t$. In the induced class put
+$h_p=h-\log p$, $v_p=h_p/\log p$ and $w_p=(h/h_p)^2/p$.
+The identity is
+\begin{equation}
+ D_i(h,t)=D_i(h,a)+\sum_{a\le\log p<t}w_pD_{-i}(h_p,\log p)
+                +R_i(h;a,t), \tag{4}\label{e4}
+\end{equation}
+where the classes on the right are pulled back to the child.
+Writing $s=h/t,\ y=h/a$, we have
+\[
+ \frac{R_i(h;a,t)}{ih}=P_i(s)-P_i(y)+
+ \sum_{a\le\log p<t}\frac{(1+1/v_p)P_{-i}(v_p)}p .
+\]
+Replacing reciprocal prime weight by $\dd v/(1+v)$ in increasing
+order on $[s-1,y-1]$ cancels the first two terms exactly.
+The effective prime number theorem for $\vartheta$ \cite{JY}
+(alternatively, \eqref{e17} with $D=2$) and partial summation
+give an error smaller than any fixed inverse
+power of $h$; all kernels here have at most polynomial variation
+in $\log h$. In particular $R_i\ll h^{-1500}$.
+
+At $a=c(h)$ use consecutive Bonferroni truncations at orders
+$\lfloor500\log h\rfloor$ and one less. The products are distinct
+integers at most $e^{h/2}$ and their counting errors are each $O(1)$.
+The omitted independent terms are bounded by
+$100^{-\lfloor500\log h\rfloor}\prod_{p<e^a}(1+100/p)
+\ll h^{-1700}$. The same prime number theorem, partial summation
+and Mertens' product constant give, for each fixed $N$,
+$\prod_{p<e^a}(1-1/p)=e^{-\gamma}/a+O_N(a^{-N})$.
+With $N=3022$ and the factorial bounds above this gives
+$D_i(h,c(h))\ll h^{-1500}$ in absolute value.
+
+\smallskip\noindent
+\textit{Contraction.} Apply strong induction on $\lfloor h\rfloor$
+to \eqref{e4}, with $a=c(h)$. The children have
+$v_p\le1000\log h_p$ since $c$ is increasing. For $v_p\ge2$ the
+total weight times $f_0(v_p)$ is at most $.999 f_0(s)$ for large
+$h$. Indeed the corresponding integral satisfies
+\[
+ \int_{\max(2,s-1)}^\infty\frac{v+1}{v^2} f_0(v)\,\dd v
+ \le .995 f_0(s).
+\]
+For exponent 1 instead of $1.01$, division by the weight at $s$
+gives at most $\log(3/2)+1/2$ for $s\le3$, and $e/(s-1)$ for
+$s\ge4$ (integrate the derivative of $-e^{-v}/v$). In between
+the ratio is $e^{x-2}(\log(3/x)+1/x)$, $x=s-1\in[2,3]$,
+less than $.98$. For instance its derivative has sign
+$\log(3/x)-1/x^2$, decreasing through zero in $(2.58,2.59)$;
+at the maximum use $e^{.59}(1/2.58+1/2.58^2)<.98$.
+The exponent change costs at most $e^{.01}$. The discrete
+error is negligible as $f_0(s)\ge h^{-1010}$.
+For $v_p<2$ the lower sign is trivial. For the upper sign take
+$\lceil e^{h_p}\rceil-1$ actual points and allow one extra;
+the exact boundary gives $D_+\ge -h_p^2e^{-h_p}$ by monotonicity
+of $x/\log x$. The weighted loss is $O(h^2e^{-h/2})$.
+These estimates close the induction after enlarging $K$ on a
+bounded initial range. Taking $h=u$ proves \eqref{e3}.
+\end{proof}
+
+Enlarge $K$ so that $E(X)=K+D_+(u,u/3)\ge1$ for large $X$.
+Apply \eqref{e4} at the root with sign $-$, $a=L/4,\ t=L/2$.
+For $m^{1/4}<q<\sqrt m$ keep the first
+$Y_q=\lceil m/q\rceil-1$ points in its class and return to
+the upper state at the cube root. The original child has at most
+one more point; $q>Y_q^{1/3}$ and $U=2$ on this plateau.
+Thus its defect dominates $E(Y_q)-K-O(L^2q/m)$.
+A possible equality $q=m^{1/4}$ contributes at worst a bounded
+error. Using \eqref{e3} at $v=4$ and the bounded sum of the
+$w_q$, we obtain
+\begin{equation}
+ \sum_{m^{1/4}<q<\sqrt m}\frac{E(Y_q)}q
+ \ll 1+L^2T/m=o(\ell^2). \tag{5}\label{e5}
+\end{equation}
+Sample $q$ with probability $1/(qM_{\rm root})$, where
+$M_{\rm root}=\sum 1/q\to\log 2$ over this range.
+
+
+\section{The first return and the random path}\label{sec:return}
+Start at the upper state $v_0=3$ in a window of length $X$.
+Follow strictly decreasing primes with $t_i=\log p_i/u$,
+$t_1<1/3$, $u=\log X$. Put
+$r_j=1-\sum_{i\le j}t_i,\ v_j=r_j/t_j$.
+Then $v_j\ge v_{j-1}-1$ and $r_j=\prod_{i\le j} v_i/(1+v_i)$.
+Alternate signs, starting with a negative child, and stop at the
+first positive even step with $v_j\le3$. With fixed $c_0,g_0>0$
+impose
+\[
+ c_0(1+\log u)^{-.98}\le g\le g_0<.1,\qquad
+ t_i\ge b=g/3,\qquad \tau=1.04 .
+\]
+Only completed returns are retained. The tree is finite since
+each step costs at least $b$. Write $\cE$ for its returning leaves,
+$e=\prod p_i$ for the product there, and $r=r_j$. Both $r\ge b$
+and $r\le3/5$ hold: in the final two steps $v_{j-1}\le4$ and
+$v_j\le3$. In the class of the least CRT representative $b_e$
+use the indices $0\le x<Y_e=\lceil X/e\rceil-1$ of $b_e+ex$;
+the last prime is strictly larger than $Y_e^{1/3}$.
+
+\paragraph{A two-step estimate.}
+Let $K_\nu(t)=(1+1/t)^\nu/t$ and $w(t)=\max(3,t-1)$. The
+continuous estimate needed to bound the discrete tree is
+\begin{equation}
+ \int_{s-1}^\infty K_2(t)(1+1/w(t))\,\frac{e^{-w(t)}}{w(t)}\,\dd t
+ \le .95 e^{-s}\qquad(s\ge3). \tag{6}\label{e6}
+\end{equation}
+For $t\ge4$ the integrand is $e^{1-t}P(t)$ with
+$P(t)=(t+1)^2/(t^2(t-1)^2)$. For $a\ge4$,
+$\int_a^\infty e^{a-t}P(t)\,\dd t\le1/(a-1)^2<.113$
+by comparison with the derivative of $-e^{a-t}/(t-1)^2$.
+For $s\ge5$ this gives a ratio at most $.113 e^2$.
+For $x=s-1\in[2,4]$ the ratio is bounded by
+\[
+ J(x)=e^{x-2}\left\{\frac49
+ \left(\log(4/x)+2/x-1/2+1/(2x^2)-1/32\right)+.113\right\}.
+\]
+Now $e^{2-x}J'(x)$ is decreasing since $e^{x-2}K_2(x)$ increases.
+As $J'(3.5)<0$, its maximum is bounded by
+$\max\{J(2),(4/9)e^{1.5}K_2(3.5)\}<.95$.
+Also $\int_w^\infty K_2(v)e^{-v}\,\dd v\le (1+1/w)e^{-w}/w$.
+
+\begin{lemma}\label{lem:return}
+Uniformly for the indicated $g$, as $u\to\infty$,
+\begin{equation}
+ \begin{aligned}
+ \sum_{\cE}\frac1{er^2}&=1+O(g^\tau),&
+ \sum_{\cE}\frac{E(Y_e)}{er^2}&\le E(X)+O(g^\tau),\\
+ \sum_{\cE,\ r\le z}\frac1{er^2}&\ll z^\tau\quad(z\ge0).
+ \end{aligned}\tag{7}\label{e7}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Use the same lower cutoff $a=bu$ throughout a return. At a node of
+height $h=ru$ with current logarithmic cutoff $t$, put $s=h/t$,
+$y=h/a$ and $\cR V=\sum_{a\le\log p<t}w_pV(\text{child})$.
+The product of the weights telescopes to $1/(er^2)$.
+For a live node $s\ge3$ at the upper sign, $s\ge2$ at the lower.
+Uniformly $y\le u/a=o(\log u)$, so $a\ge c(u+1)$ for large $u$.
+
+First set
+\[
+ H_+(s)=e^{-s},\quad
+ H_-(s)=1.02(1+1/w(s))e^{-w(s)}/w(s),\qquad A=(a/h)^\tau H_i(s).
+\]
+After division by $(a/h)^\tau$, the sum of $A$ over live children
+has terms $(1+1/v_p)^{3.04}H_{-i}(v_p)/p$. Its integral kernel
+is $K_{2.04}$, starting at $s-1$ for the upper sign and $w(s)$
+for the lower (already returned upper children are removed).
+The bounds above give a ratio to $H_i(s)$ smaller than $.999$:
+use $.95\cdot1.017\cdot1.02$ and $1.013/1.02$, respectively.
+The test functions are nonnegative decreasing, with initial values
+$O((1+u/a)H_i(s))$. Partial summation and the $O(1/a)$ error
+in reciprocal prime sums on every subinterval, including endpoints,
+cost $O((1+u/a)/a)H_i(s)$. Consequently
+\[
+ \cR(A\one_{\rm live})\le .9995 A,\qquad
+ \cR((a/h)^\tau\one_{\rm end})\le10^5 A .
+\]
+In the second bound the parent has lower sign, $s\le4$,
+$H_-(s)\ge1/81$, and $h/4\le\log p<h/2$, so the reciprocal
+prime sum is at most 18. Let $V_D$ equal $2000(10^5+D)A$
+at live nodes and $(a/h)^\tau$ at returns. Then
+$V_D-\cR V_D\ge DA$ for $D\ge0$. Iterating with $D=0$ gives
+$\sum_{\cE} r^{-\tau}/(er^2)\le2\cdot10^8$, hence the tail bound.
+
+For the total mass use $a_i(s)=i(P_i(s)-sP_i'(s))/2$.
+On $[1,\infty)$ at the upper sign and $[2,\infty)$ at the lower
+these functions are bounded and Lipschitz, by the delay equations
+and factorial tail. They are $O(e^{-1.01s})$ at infinity;
+$a_+=1$ on $[1,3]$, and $a_-(2)=2$ with the right derivative.
+Take the finite difference of the \emph{main term only},
+\[
+ A_i^*(h,t)=\frac{ih^2}2\left(\frac{P_i(h/t)}h-
+                    \frac{P_i((h+1)/t)}{h+1}\right)
+           =a_i(s)+O(1/t).
+\]
+With the same prime interval $[a,t)$ at both heights,
+\[
+ \cR A^*-A_i^*(h,t)=-A_i^*(h,a)-\frac{h^2}2
+ \left(\frac{R_i(h;a,t)}{h^2}-\frac{R_i(h+1;a,t)}{(h+1)^2}\right).
+\]
+Here $\cR1\le4(1+u/a)$, and $(1+u/a)/a=o(e^{-1.01u/a})$.
+Thus $|\cR a-a_i(s)|\ll e^{-1.01y}\ll A$. By \eqref{e3}--\eqref{e4},
+$D_i(h,a)+R_i(h;a,t)\ge-O(e^{-1.01y})$ as well. Fix $D$ large
+enough to dominate both losses. Iterating the inequalities for
+$\pm a_i+V_D$ proves the mass assertion: the root and all returns
+have $a_+=1$, and $V_D=O(g^\tau)$ at the root.
+
+Finally $D_i(h,t)+K a_i(s)+(1+K)V_D$ also dominates its weighted
+child sum. At a return $U=2$, and passing to $Y_e$ and the cube-root
+cutoff can increase the upper defect by at most
+$h^2e^{-h}\le(a/h)^\tau$ (use monotonicity of $(\log x)^2/x$
+there). This gives the energy assertion, including the effect of
+truncating the final progression to its specified integer length.
+\end{proof}
+
+\paragraph{Iteration.}
+After the first prime of \eqref{e5}, sample all returning leaves
+with probabilities proportional to $1/(er^2)$. Put $U_*=L^{.01}$.
+As long as $u>A_*U_*$ take
+$g=c_0(1+\log(u/U_*))^{-.98}$; stop otherwise.
+Take $c_0$ small and $A_*$ large but fixed so that each normalizing
+mass is bounded below. The new height satisfies $gu/4\le u'\le .61u$,
+since $u'\ge ru-\log 2$. Therefore the terminal height is
+$\asymp U_*$ and on every path
+$\sum g^\tau\ll\sum_{j\ge1}j^{-.98\tau}<\infty$.
+The number of steps is deterministically $O(\log L)$. By
+\eqref{e7} and $E\ge1$ the conditional expectation of the energy increases by
+at most a factor $1+Cg^\tau$ per step. Dividing by the running
+product and iterating proves $\E E(X)=o(\ell^2)$ at termination.
+
+Denote the full product, including the first prime, by $d$.
+The factors decrease strictly through successive returns, so
+$d$ uniquely encodes a path by ordering its primes and checking
+the first return rule. The terminal progression has the form
+$b_d+dx$ with $0\le b_d<d$ and $b_d\equiv r_p\bmod p$ for $p\mid d$.
+The bound $0\le m/d-X\le2$ follows by dividing each previous
+discrepancy by the next product, then adding at most one. In
+particular $d\ge m^{.9}$ for large $m$. Since $\prod r\ge\log X/L$
+and the normalizing factors have bounded reciprocal product,
+\begin{equation}
+ \Prb(d)\ll L^2/d,\qquad E(X)=o(\ell^2)
+ \quad\text{uniformly outside a set of probability }o(1).
+ \tag{8}\label{e8}
+\end{equation}
+The latter assertion follows by Markov's inequality. We always
+use the original distribution, not its conditional law on good leaves.
+
+
+\section{Short lists and rational intercepts}\label{sec:list}
+Fix a good terminal window of \eqref{e8}. At primes $j<X^{1/3}$ its
+forbidden residues are $b_j=(r_j-b_d)d^{-1}\bmod j$, in $[0,j)$;
+all the primes of $d$ exceed $X^{1/3}$. In this section put
+\[
+ B_*=10^{-7}\ell^2,\quad F_0=e^{B_*},\quad
+ h=\lfloor\ell/400\rfloor,\qquad n_*=\lfloor L^{.01}\rfloor.
+\]
+Then $n_*^h\ge F_0^{200}$ for large $m$; the logarithm ratio tends
+to 250. It is crucial not to treat arbitrary $X^{o(1)}$ as
+$F_0^{o(1)}$.
+
+\subsection{A test interval and an extended square}
+Choose a first hit $X^{.27}\le p\le X^{.28}$, let
+$Y=\lceil X/p\rceil-1$ and put
+$a_j=(b_j-b_p)p^{-1}\bmod j$ for $j<p$.
+For primes $Y^{.36}\le l\le Y^{.365}$, let $N_l$ count those
+$x\in[0,Y)$ in class $a_l$ that avoid all earlier classes.
+Write $W_l=Y/l$. One can choose $p$ and a full dyadic block
+$Q<l\le2Q$ in this range with
+\begin{equation}
+ \E_l e_l\ll E(X),\qquad
+ e_l=\left[\log W_l\left(2-N_l\log W_l/W_l\right)\right]_+,
+ \tag{9}\label{e9}
+\end{equation}
+where $[z]_+=\max(z,0)$ and the average is uniform on the primes
+of the block. In fact $l<p$ since $.365\cdot.73<.27$;
+these are two-step returns with $1<\log W_l/\log l<2$.
+In the proof of \eqref{e7} take $g$ fixed small and keep the
+terminal cutoffs before passing to cube roots. The negative parts
+have bounded total weight by \eqref{e3}, and changing a length by
+at most one affects only $O(1)$ points and the corresponding smooth
+normalization. Thus $\sum_{p,l}(1+e_l)/(pl)\ll E(X)$.
+Both bands have reciprocal mass bounded below, and the incomplete
+dyadic blocks at the ends cost $o(1)$ of that mass. This proves
+\eqref{e9} by averaging.
+
+Set $W=Y/Q,\ D_0=\sqrt W/L^{100},\ D_1=\sqrt{WF_0}<Q$.
+Let $\cP$ be the primes $F_0^{10}<j\le Y^{1/(100h)}$.
+Take $\cA$ to consist of the squarefree $d_0\le D_0$ and
+those squarefree $D_0<d_0\le D_1$ with at least $h$ prime
+factors from $\cP$. Then
+\begin{equation}
+ \tfrac12\log W+.4B_*
+ \le H_0:=\sum_{d_0\in\cA}1/\ph(d_0)
+ \le\tfrac12\log W+B_*. \tag{10}\label{e10}
+\end{equation}
+Indeed on $(D_0,D_1]$ the total squarefree harmonic weight
+$1/\ph(d_0)$ is $H'=B_*/2+100\ell+O(1)$.
+For $a$ a product of one or two distinct primes of $\cP$,
+the normalized probability of $a\mid d_0$ is
+$a^{-1}(1+O(1/H'+F_0^{-10}))$: divide both endpoints by $a$
+and use $H$ from Section~\ref{sec:sieve}; excluding common factors
+costs $O(H'F_0^{-10})$ in the rescaled sum. By Mertens the mean
+number of such prime factors is $(.01+o(1))\ell$ and its variance
+is $O(\ell+\ell^2/H')$. Chebyshev's inequality discards $o(1)$
+of the added mass.
+
+Let $I_v(x)$ indicate all prescribed hits at prime divisors of
+$v$, with $I_1=1$. Define
+\[
+ \begin{split}
+ G(x)&=\sum_{d_0\in\cA}\frac1{\ph(d_0)}
+                 \sum_{v\mid d_0}\mu(v)vI_v(x),
+ \qquad G(x)^2=\sum_v\la_v I_v(x),\\
+ R_v(l,c)&=\sum_{\substack{0\le x<Y\\x\equiv c\bmod l}}I_v(x)-W_l/v .
+ \end{split}
+\]
+The coefficients only depend on the denominator set; their support
+is squarefree $v\le WF_0$ with prime factors $<Q$. Thus $|R_v|\le1$.
+On independent uniform CRT coordinates the factors $1-jI_j$
+have mean zero and second moment $j-1$. Orthogonality gives
+$\sum_v\la_v/v=H_0$. At every point counted in $N_l$ one has
+$G=H_0$. By nonnegativity, \eqref{e9} and \eqref{e10},
+\begin{equation}
+ \E_l\sum_v\la_v R_v(l,a_l)
+ \ge\E_l(H_0^2N_l-H_0 W_l)\gg WB_* . \tag{11}\label{e11}
+\end{equation}
+Indeed $W/2\le W_l\le W$ and the individual lower bound is
+$W(c_1 B_*-C_1 e_l)$, while $\E_l e_l=o(\ell^2)$.
+
+\subsection{Sampling many products from few labels}
+For $v'\mid v$, $v'\sum_{v'\mid d_0,\ d_0\in\cA}1/\ph(d_0)\ll L^2$.
+A squarefree $v$ is the least common multiple of $3^{\omega(v)}$
+ordered divisor pairs. Hence
+\[
+ |\la_v|\ll L^4 3^{\omega(v)},\qquad
+ \sum_{v\le T}|\la_v|^b\ll_b T L^{4b+3^b}\quad(T\le WF_0)
+\]
+for fixed positive integers $b$, by summing the $3^b$-fold divisor
+function. With $b=1,101$, discard all except
+$W/L^{100}<v\le WF_0$, $0<|\la_v|\le F_0^{1/20}$ at cost $o(W)$
+in \eqref{e11}. For every remaining $v$, some $d_0,d'_0\in\cA$
+satisfy $v\mid[d_0,d'_0]$, where brackets denote lcm. At least
+one exceeds $D_0$ and $[d_0,d'_0]/v\le F_0 L^{100}<F_0^{10}$.
+Consequently at least $h$ factors of $v$ still belong to $\cP$.
+
+Write $v=a p_1\cdots p_h$, extracting the largest $h$ such factors
+in decreasing order, with $B_i\le p_i<2B_i$ dyadic. Put
+$P_*=\prod B_i$; then $W/(2^h L^{100})<aP_*\le WF_0$ and
+$P_*\le Y^{.01}$. For each occurring $(a,\mathbf B)$ let
+$N_{\mathbf B}$ count ordered tuples of distinct primes from
+the indicated full boxes. Give noncanonical and invalid tuples
+contribution zero. Dropping restrictions and summing over possible
+$a$ gives
+\[
+ \sum_{a,\mathbf B} N_{\mathbf B}
+ \le WF_0\left(\sum_{B\ \mathrm{used}}
+       \frac{\#\{p\in[B,2B)\}}B\right)^h
+ \le WF_0(C\ell)^h\le WF_0^{1.01}.
+\]
+Randomly permute the primes in each distinct box independently.
+Give each slot using the box a disjoint pool of $n_*$ consecutive
+entries. There are enough since $B_i\gg F_0^{10}$. For each fixed
+index tuple the selected primes are uniform among $N_{\mathbf B}$
+possibilities. Thus, by \eqref{e11} and averaging with weights
+$N_{\mathbf B}$, there is one record $(a,\mathbf B)$ and one sample
+serving all $l$ for which
+\[
+ Z_l(c)=n_*^{-h}\sum_{\text{index tuples}}\la_v R_v(l,c),
+ \qquad \E_l Z_l(a_l)\ge F_0^{-1.1}.
+\]
+Since $|Z_l|\le F_0^{1/20}$, at least a fraction $F_0^{-2}$ of
+the primes $l$ have $a_l\in\cT_l=\{c:Z_l(c)\ge F_0^{-1.2}\}$.
+But
+\begin{equation}
+ \E_l\big[|\cT_l|/l\big]\le F_0^{-100}. \tag{12}\label{e12}
+\end{equation}
+To see this, on the progression $I_a=1$ write $x=a_a+at$,
+where $a_a$ is its least CRT representative. Its length
+$N=Y/a+O(1)$ satisfies $QP_*/F_0\ll N\ll QP_*2^h L^{100}$.
+In particular $4^hP_*^2=o(N)$ and $N<Q^2$. Set
+$g(t)=n_*^{-h}\sum_{\rm valid}\la_v I_v(a_a+at)$.
+For two valid choices at slot $i$, the lcm contributes at least
+$B_i$ when equal and $B_i^2$ otherwise. All pools are disjoint;
+all selected primes in valid tuples are coprime to $a$. The
+CRT rounding errors are absorbed by $4^hP_*^2=o(N)$. Only after
+this step extend the bound to all choices. Thus
+\[
+ \sum_t|g(t)|^2\ll NF_0^{1/10}
+ \prod_i\left(B_i^{-2}+\frac1{n_*B_i}\right)
+ \ll\frac{NF_0^{1/10}}{P_* n_*^h},
+\]
+since $\prod_i(1+n_*/B_i)\le\exp(O(hn_*/F_0^{10}))=1+o(1)$.
+Replacing $W_l/v$ by the actual total divided by $l$ costs
+$\le F_0^{1/20}/l=o(F_0^{-1.2})$ in a sampled average.
+The change to $t$ permutes the classes. Parseval and the additive
+large sieve \cite[Theorem~1]{MV}, with frequency spacing at least
+$1/(4Q^2)$, bound the sum of squares of the centred class sums
+over $l,c$ by $O((N+Q^2)\sum|g|^2/Q)$. The left side of
+\eqref{e12} is therefore
+\[
+ \ll F_0^{2.4}\frac{\log Q}{Q^2}\frac{N+Q^2}{Q}
+                 \frac{NF_0^{1/10}}{P_*n_*^h}
+ \ll F_0^{2.5}L^{O(1)}/n_*^h\le F_0^{-100}.
+\]
+
+\subsection{Interpolation and a grid argument}
+Record only $X,p,b_p,Y,Q,a,a_a$, the box indices, and the sampled
+primes and their inherited labels $a_j$. These determine the lists,
+including the coefficients and the validity test, without $a_l$.
+There are at most
+$\exp(O((1+hn_*)L^{.01}))=\exp(o(L^{.03}))$ records.
+Group the leaves accordingly, pulling the lists back by
+$c\mapsto b_p+pc\bmod l$ to lists $\mathcal U_l$.
+Since $l<X^{1/3}$, every $(d,b_d)$ of the group satisfies, for a
+fraction at least $F_0^{-2}$ of the test primes,
+\[
+ b_d\equiv r_l-t d\pmod l\quad\text{for some }t\in\mathcal U_l .
+\]
+Set $D=\lfloor QF_0^{-4}\rfloor$. Require an integer polynomial
+$P(U,V)$ of total degree $\le D$ to vanish identically modulo $l$
+on each of the indicated lines. There are at most $D+1$ coefficient
+congruences per line and $\binom{D+2}2$ unknowns. Subtracting two
+coefficient vectors in a box with the same image gives a nonzero
+solution of height $H_P$ with
+\[
+ \log(2H_P)\ll 1+D^{-1}\sum_l|\mathcal U_l|\log l
+ \ll1+QF_0^{-96}.
+\]
+If $P(d,b_d)\ne0$, divisibility gives a logarithm at least
+$\gg QF_0^{-2}$ in absolute-value size, whereas the upper bound is
+$\log(2H_P)+O(DL+\log D)=o(QF_0^{-2})$, since
+$\log Q\asymp L^{.01}\gg\ell^2$. Thus every point of the group
+lies on this curve.
+
+For completeness, split it into at most $2D$ irreducible components
+over $\mathbb R$. Fix an irreducible factor $P_1$ and a grid of
+$R_1\times R_1$ squares of side $S_1$ covering $[0,m]^2$.
+Mark a square whenever some $\partial_V^j P_1$, $0\le j\le D$,
+is not of constant sign on its bottom, top or left side, counting
+zero as a separate sign. Each grid line has at most $2D$ affected
+segments per derivative, and an identically zero restriction has
+none. Thus at most $6D(D+1)R_1$ squares are marked. On an unmarked
+square the endpoint signs on every vertical segment agree for all
+derivatives. Descending in the derivative order by monotonicity
+shows constant signs throughout. A zero would force $P_1$ to vanish
+on the whole square, which is impossible.
+
+The horizontal coordinates of the points are distinct. If $P_1$
+does not involve $V$, it contributes at most $D$ points. Otherwise,
+for each nonzero displacement $v$ between two of the points, either
+$P_1$ divides $P_1(\,\cdot+v)$, or the resultant in $V$ is nonzero
+by Gauss' lemma. In the first case iteration through a single
+point gives infinitely many zeros on a line, forcing the irreducible
+factor to be linear. In the second case the Sylvester determinant
+has degree at most $2D^2$ in $U$, hence there are at most $2D^2$
+ordered pairs for that displacement. Keeping one point per marked
+square and pairing all others there with it, we bound each nonlinear
+component by
+\[
+ 6D(D+1)R_1+(2S_1+1)^2\,2D^2+D .
+\]
+Take $R_1=\lfloor m^{.7}\rfloor$, $S_1=\lfloor m^{.35}\rfloor$.
+The total over all groups and nonlinear components is
+$O(m^{.75})$; by \eqref{e8} these have probability $o(1)$.
+At most $\exp(L^{.03})$ lines remain.
+
+Set $H_1=\lfloor e^{2L^{.03}}\rfloor$. On each line use bins
+of width $H_1$ in the horizontal coordinate when its slope has
+modulus at most one, and in the vertical coordinate otherwise.
+If no bin contains two points, \eqref{e8} bounds the line mass by
+$O(L^2(m^{-.9}+(1+\log(m+1))/H_1))$ by summing reciprocals of
+the nonzero bin indices. Even over all lines this is $o(1)$.
+Otherwise take two points in one bin, with difference
+$(a,b)$, $0<a\le H_1$, $|b|\le H_1$. On this line
+$N=ab_d-bd$ is constant and $|N|\le2H_1m$.
+Reducing $N/a=B/A=C$ gives $A\le H_1$ and $|C|\le2H_1m$.
+Every $p\mid d$ greater than $H_1$ satisfies $Ar_p\equiv B\bmod p$.
+Call this alignment with $C$. Put $y=e^{L^{.1}}$.
+We have obtained a list of at most $\exp(L^{.03})$ rational
+numbers such that, with probability $1-o(1)$, a \emph{single
+number on the list for that path} aligns all $p\mid d$ above $y$.
+
+\section{One common centre}\label{sec:center}
+We claim there is a reduced $C=B/A$, $A>0$, independent of the path,
+such that
+\begin{equation}
+ A,\ |C|/m\le e^{L^{.04}},\qquad
+ \rho:=\sum_{\substack{y<p\le Z\\Ar_p\not\equiv B\bmod p}}\frac1p=o(1).
+ \tag{13}\label{e13}
+\end{equation}
+
+\paragraph{Synchronizing two prime bands.}
+After each possible first prime $q$, a two-prime first return is
+available with
+\[
+ .157\le\log p/L<.160,\qquad .154\le\log p'/L<.156 .
+\]
+Indeed $u_0=\log Y_q\in[.5L-O(1),.75L]$,
+$3\log p<u_0<\log p+4\log p'$ and
+$u_0-\log p-\log p'\ge(.184-o(1))L$. The cutoff $g$ is $o(1)$
+and each such triple has prefix probability $\gg1/(qpp')$.
+All three bands have reciprocal masses bounded below.
+
+Two distinct list entries aligning a prime force it to divide the
+nonzero integer $BA'-B'A$ of absolute value at most
+$2m e^{3L^{.04}}$. Each pair gives only $O(1)$ such primes in the
+$q,p$ bands. Summed over the list their total reciprocal mass is
+$o(1)$. Colour each prime having a unique aligning entry with that
+entry. Under \emph{independent} reciprocal draws of $q,p$ the
+probability of two equal, defined colours is $1-o(1)$; otherwise
+all the corresponding triples with $p'$ would give a positive
+probability of bad paths, apart from the negligible multiplicities.
+The probability is $\sum_C\Prb_q(C)\Prb_p(C)\le\max_C\Prb_q(C)$.
+Thus one centre accounts for $1-o(1)$ of the first primes.
+By uniqueness and the original path law,
+\begin{equation}
+ \Prb(\text{some }p\mid d,\ p>y,\text{ fails to align with this }C)
+ =o(1). \tag{14}\label{e14}
+\end{equation}
+This handles $m^{1/4}<p<\sqrt m$, and the entire reciprocal mass
+on $[\sqrt m,Z]$ tends to zero.
+
+\paragraph{Not skipping smaller primes.}
+At a return start with height $u_i\ge3L^{.1}$, any fixed
+$[a,b]\subset(0,1/3)$ gives the following uniform bound:
+for $t=\log p/u_i\in[a,b]$, the conditional probability that the
+next return begins with $p$ is at least $c_{a,b}/p$.
+Indeed append a large fixed odd number $j$ of decreasing primes.
+Let $v=(1-t)/(j+2.5)<a/2$ and take their relative exponents
+in $[(1-1/(10j))v,v]$. Their reciprocal product sum is bounded
+below by Mertens and removal of coincidences. The last remaining
+proportion is in $[2.5v,2.6v]$, whereas at the previous positive
+even step it was at least $4.5v$; the intervening return thresholds
+are at most $3v$. This is a genuine first return and $g=o(1)$
+uniformly at such heights. Now use \eqref{e7}.
+
+For $x=\log p\in[L^{.1},.14L]$ take $b=.30$ and $a>0$ sufficiently
+small. Initially $u_0\ge x/b$. If $u_0>x/a$, look at the first
+descent to height $\le x/a$. The stopping height is far below
+$x/b$. From a height $u_i>x/a$ the probability of jumping below
+$x/b$ is $\ll(x/(bu_i))^\tau$ by \eqref{e7}, since
+$ru_i\le u_{i+1}+\log 2$. Along any path the sum of these upper
+bounds is at most $C(a/b)^\tau/(1-.61^\tau)<1/2$, using
+$u_{i+1}\le.61u_i$. Thus there is probability at least $1/2$
+of a test height with $x/u_i\in[a,b]$.
+For $.14L\le x\le(.25-\delta)L$, $0<\delta<.01$ fixed, restrict
+the exponent of $q$ to $[.25+\delta/2,.25+\delta]$.
+This event has probability bounded below in terms of $\delta$ and
+$x/u_0\in[.18,1/3-\delta/2]$. Use $b_\delta=1/3-\delta/2$ for both.
+
+\paragraph{First mismatch only.}
+Let $\cD$ be the misaligned primes in $(y,m^{.25-\delta}]$ and let
+$\mathsf D$ denote the event that any return begins with a member
+of $\cD$, whether or not in its test band. Then $\Prb(\mathsf D)=o(1)$
+by \eqref{e14}. For each $p\in\cD$ try only at the first start
+with $u_i\ge3L^{.1}$ and $\log p/u_i\in[a,b_\delta]$, and only if
+no previous return began in $\cD$. This decision uses just the
+history up to that point and has probability at least
+$c_\delta-\Prb(\mathsf D)$. Conditional on trying, success has
+probability $\gg_\delta1/p$. Successes are disjoint: there is only
+one first prime per step, and only the first mismatched step can
+succeed. Hence
+\[
+ \Prb(\mathsf D)\gg_\delta
+ (c_\delta-\Prb(\mathsf D))\sum_{p\in\cD}1/p .
+\]
+No prior bound on the sum was needed. The remaining exponent band
+$[.25-\delta,.25]$ costs $O(\delta)+o(1)$. First take the limit
+in $m$, then let $\delta$ decrease to zero. Our centre did not
+depend on $\delta$, proving \eqref{e13}.
+
+
+\section{Extracting a real character from a thin prime layer}\label{sec:profile}
+Only the original covering and \eqref{e13} are needed from now on.
+Set
+\[
+ H=m e^{4L^{.04}},\quad R=e^{L^{.2}},\quad V=e^{L^{.4}},
+ \quad z=e^{10\sqrt L},\quad J=\lceil L^{.06}\rceil .
+\]
+Here $H$ is a size bound, no longer the harmonic sum.
+We have $|Ax-B|\le H$ for $0\le x<m$ and $A<y$.
+Redefine $\cP$ as the primes $p\le y$ with $p\nmid A$ and
+$Ar_p\not\equiv B\bmod p$. Write $a\in\cP^\infty$ when all
+its prime factors belong to $\cP$, including $a=1$. Give these
+integers probability
+\[
+ \Prb(a)=g(a)/a,\qquad
+ g(a)=\prod_{\substack{p\in\cP\\p\nmid a}}\left(1-\frac1{p-1}\right).
+\]
+Indeed the independent exponents have probabilities
+$\Prb(v_p(a)=j)=p^{-j}$ for $j\ge1$, with the remainder at zero.
+Hence $\E\log a\ll\sum_{p\le y}(\log p)/p\ll\log y$ and
+$\Prb(a>R)=o(1)$. For $\sigma=\pm1$, let $\zeta_\sigma$ be the
+fraction of the real interval $[0,m)$ on which $\sigma(Ax-B)>0$.
+
+Consider the integer points
+\begin{equation}
+ \cB'=\left\{x\in[0,m)\cap\Z:
+ \begin{array}{l}
+ Ax-B=\sigma a r,\ a\in\cP^\infty,\ a\le R,\ r>m^{.9}\text{ prime},\\
+ x\not\equiv r_p\bmod p\quad(p\le y)
+ \end{array}\right\}. \tag{15}\label{e15}
+\end{equation}
+The representation is unique: $a$ is precisely the part supported
+on primes up to $y$. For $y<p\le Z$ these points miss the centre
+class $B/A$, so can be hit only by misaligned classes.
+In the progression of such a prime they miss a class at each
+prime $j<\sqrt{m/p+1}$ other than $p$, using the original class at
+low primes and the centre above $y$. If $p$ itself is in range,
+remove the least occupied class modulo $p$ in the progression
+coordinate, losing at most a fraction $1/p$. Thus \eqref{e3}
+bounds each count by $O(M/p)$. Primes above $Z$ in the original
+cover remove at most $k(m/Z+1)$ points, so
+\begin{equation}
+ |\cB'|\ll M\rho+k(m/Z+1)=o(M). \tag{16}\label{e16}
+\end{equation}
+
+\subsection{A common exceptional term}
+We use Thorner--Zaman \cite[Corollary~1.4 and Remark~1.5]{TZ}.
+For a reduced class $c\bmod D$, $D\ge2$, and $t\ge D^{12}$,
+\begin{equation}
+ \begin{split}
+ \vartheta(t;D,c)
+ &=\frac{t-\chi(c)t^\beta/\beta}{\ph(D)}
+       \left(1+O(\mathcal E(t,D))\right),\\
+ \mathcal E(t,D)&=e^{-c_1\log t/\log D}
+       +\exp\left\{-c_1\frac{(\log t)^{3/5}}{(\log\log t)^{1/5}}\right\}.
+ \end{split}\tag{17}\label{e17}
+\end{equation}
+Here $\vartheta$ counts primes with weight $\log p$. The term
+involving $\chi$ is omitted unless there is a real exceptional
+zero with $1-\beta\le1/(13\log(3D))$. For $D=1$ one may use
+$D=2$ and treat the prime 2 separately. By McCurley's uniqueness
+as stated on p.~1 of \cite{TZ}, among primitive nonprincipal real
+characters of conductor $f\le V$ there is at most one pair
+$(\chi,\beta)$ with $1-\beta\le1/(13\log(3V^2))$: otherwise lift to
+the lcm of the two conductors. The extra Euler factors of an
+induced character do not vanish on the positive real axis. At $D\le V,\ t\ge m^{.9}$ retain
+only this pair, and only when $f\mid D$. Any other local exceptional
+term is $O(t e^{-cL^{.6}}/\ph(D))$. Write $\la=1-\beta$; with
+no common pair all character corrections are interpreted as zero.
+
+Fix $a\le R,\sigma$ with $g(a)>0$. The real interval $I$ for $r$
+lies in $(m^{.9},H]$ and has length $\zeta_\sigma Y+O(m^{.9})$,
+where $Y=mA/a$ and $|I|\le Y$. Its base class is
+$r\equiv-\sigma B/a\bmod A$.
+For $p\mid A$ forbidding $x\equiv r_p\bmod p$ excludes one lift
+modulo $Ap$, fraction $v_p=1/p$. For $p\in\cP,\ p\nmid a$ it
+excludes a single nonzero class modulo $p$, fraction
+$v_p=1/(p-1)$. The other constraints hold automatically.
+Call just these primes active. Their product of surviving fractions is
+$V_a=\prod(1-v_p)=(\ph(A)/A)g(a)$.
+If $g(a)=0$ the misaligned prime 2 forbids the sole odd class,
+and there are no solutions.
+
+Use Bonferroni bounds at orders $2J$ and $2J+1$. The intersection
+indexed by a product $d$ of at most $2J+1$ different active primes
+is one reduced class $b_d$ for $r$ modulo $Ad$, with
+$\log d=O(L^{.16})$ and
+$1/\ph(Ad)=\prod_{p\mid d}v_p/\ph(A)$. Subtract the two endpoint
+estimates from \eqref{e17} and use partial summation. The resulting
+prime count is
+\begin{equation}
+ \frac1{\ph(Ad)}
+ \left\{\int_I\frac{1-\one_{f\mid Ad}\chi(b_d)t^{-\la}}{\log t}\,\dd t
+            +O(H e^{-c_2\sqrt L})\right\}. \tag{18}\label{e18}
+\end{equation}
+Endpoint conventions cost at most two points, absorbed here.
+Since $\sum v_p\ll\ell$, the high-order terms in completing either
+\emph{scalar} coefficient to its full product cost at most
+$\sum_{j\ge2J}(\sum v_p)^j/j!\le e^{-c_3 L^{.06}\ell}$.
+No prime theorem is applied to high-order moduli.
+Using $|I|\le mA/a$, the total scalar error after summing over
+$a,\sigma$ is
+\[
+ O\left(M\,\frac A{\ph(A)}(1+\log R)e^{-c_3L^{.06}\ell}\right)=o(M).
+\]
+Multiplying this scalar error by $R$ instead would not work.
+In contrast the analytic error per $a,\sigma$ is
+$O(H e^{-c_2\sqrt L}\prod(1+v_p)/\ph(A))$ and remains $o(M)$
+even after multiplication by $2R$.
+
+Put $s_0=f/(f,A)$. Set $c_{a,\sigma}=0$ if there is no common
+exceptional pair, $s_0$ is not squarefree, any prime of $s_0$ is
+inactive, or $g(a)=0$. Otherwise $f\mid Ad$ iff $s_0\mid d$, and
+then $\chi(b_d)=\chi(b_{s_0})$. Dividing the completed exceptional
+coefficient by $V_a$ gives exactly
+\begin{equation}
+ c_{a,\sigma}=\mu(s_0)\chi(b_{s_0})
+       \prod_{p\mid s_0}\frac{v_p}{1-v_p},\qquad
+ |c_{a,\sigma}|\le1 . \tag{19}\label{e19}
+\end{equation}
+For the expectation below extend these definitions to all $a$,
+regardless of the size cutoff. We have
+$\int_I|\log(t/m)|\,\dd t\ll Y(1+\log R+L^{.04})$, by integrating
+$|\log(t/Y)|$ first on $(0,Y]$ and using $H/Y\le R e^{4L^{.04}}$.
+For $w\ge0, |c|\le1$, the functions $(1-ce^{-wv})/v$ are uniformly
+Lipschitz on $[.9,2]$. Replacing $v=\log t/L$ by one in the
+completed main terms and using $\Prb(a>R)=o(1)$ gives
+\begin{equation}
+ |\cB'|/M=1-e^{-\la L}\sum_\sigma\zeta_\sigma\E_a c_{a,\sigma}+o(1).
+ \tag{20}\label{e20}
+\end{equation}
+
+\subsection{The conductor and the sign}
+By \eqref{e16} there must be a common exceptional pair,
+$\la L=o(1)$ and the weighted expectation tends to one. If an
+odd $p\mid s_0$ divides $A$, its factor in \eqref{e19} is at most
+$1/2$; for $p\nmid A,\ p\ge5$ it is at most $1/3$.
+For $p=3\nmid A$ it is either always inactive or active only when
+$3\nmid a$, an event of probability $1/2$ if $3\in\cP$.
+All these possibilities contradict the limiting expectation.
+Thus $s_0=1$ or 2 and $f\mid2A$. In the latter case $2\mid A$,
+since an even primitive conductor is divisible by 4.
+Let $U_0=[A,f]$. If $f\nmid A$, fix the allowed lift modulo $2A$
+at once. The two lifts have opposite character values: otherwise
+the character would factor through $A$. Hence the character on
+the allowed base class equals \eqref{e19}, and the latter is always
+$\pm1$ on the probability support. We have shown
+\begin{equation}
+ \sum_\sigma\zeta_\sigma
+ \sum_{\substack{a\le R\\ c_{a,\sigma}=1}}g(a)/a=1-o(1),
+ \qquad
+ \la\gg f^{-1/2}\ge\exp(-O(L^{.04})). \tag{21}\label{e21}
+\end{equation}
+The second assertion is \cite[(1.2), $\epsilon=1/2$]{TZ} at the
+primitive conductor, where the constant is effective. No
+arbitrarily small exponent in Siegel's theorem is used.
+Appendix~\ref{app:elementary} gives a weaker elementary substitute
+sufficient for the same error comparisons.
+
+\section{Mass on the positive-character side}\label{sec:mass}
+Restrict $\cB'$ to $c_{a,\sigma}=1$ and call the result $\cB$.
+Use base modulus $U_0$; when $f\nmid A$ the lift at 2 is not
+sieved again. The remaining local product divided by $\ph(U_0)$
+is still $g(a)/A$. On $m^{.9}\le t\le H$ we have
+$(1-t^{-\la})/\log t=\la(1+O(\la L))$.
+
+If $y<q\le z$ is misaligned, the extra condition
+$x\equiv r_q\bmod q$ fixes
+$r\equiv\sigma(Ar_q-B)/a\not\equiv0\bmod q$.
+Every truncated modulus $U_0dq$ has logarithm at most $11\sqrt L$
+and induces the same exceptional character, since $\la L=o(1)$.
+Formula \eqref{e17} therefore still gives the error scale in
+\eqref{e18}, with an extra $\ph(q)$ in the denominator.
+After summation the analytic error is $o(\la m/\ph(q))$ by
+\eqref{e21}, since $H/m=e^{4L^{.04}}$ and $R=e^{L^{.2}}$.
+The scalar tail is
+\[
+ O\left(\frac{M A}{\ph(U_0)\ph(q)}(1+\log R)
+             e^{-c_3 L^{.06}\ell}\right)=o(\la m/\ph(q)).
+\]
+Rounding and the $m^{.9}$ cutoff are negligible as well.
+Without the extra class omit $\ph(q)$. By \eqref{e21},
+\begin{equation}
+ |\cB|=(1+o(1))\la m,\qquad
+ \#\{x\in\cB:x\equiv r_q\bmod q\}\ll\la m/q
+       \quad(y<q\le z\text{ misaligned}). \tag{22}\label{e22}
+\end{equation}
+
+\paragraph{A nonnegative majorant.}
+In the description of $\cB$ replace primality of $r$ by the
+condition that its prime factors all exceed $y$, retaining
+$r>m^{.9}$. Give such points weight
+$W(x)=(1*\chi)(r)=\sum_{d\mid r}\chi(d)$, and all other points
+weight zero. Uniqueness is unchanged. Prime power geometric
+sums give $0\le W(x)\le\tau(r)$, and $W=2$ on $\cB$.
+We claim
+\begin{equation}
+ W_*:=\sum_x W(x)\ll\la m. \tag{23}\label{e23}
+\end{equation}
+
+If $p^2\mid r$ then $p>y$. Summing over $|Ax-B|$, with at most
+two $x$ per positive integer, and using $\tau(p^2d)\le3\tau(d)$
+gives cost $O(HL/y)=o(\la m)$. If every prime factor of $r$ is
+at most $V$, then $|Ax-B|$ is $V$-smooth. With
+$\xi=1-1/\log V$ the Rankin bound is
+\[
+ \ll H^\xi\prod_{p\le V}(1-p^{-\xi})^{-2}
+       \ll H^\xi(\log V)^2=o(\la m).
+\]
+Here $p^{1/\log V}-1\ll\log p/\log V$ and Mertens bound the
+product. For the remaining squarefree $r$, positive weight
+requires $\chi(p)=1$ at every prime factor, since $f\le2A<y$.
+Summing \eqref{e17} over positive classes modulo $f$ yields
+$\sum_{p\le t,\ \chi(p)=1}\log p\ll \la t\log t$ for $y\le t\le H$.
+Indeed $t\ge f^{12}$, the main term is at most
+$t(1-t^{-\la})/2$, and even the absolute error
+$O(t e^{-cL^{.05}})$ is $o(\la t)$. Partial summation gives
+\begin{equation}
+ \sum_{\substack{y<p\le H\\\chi(p)=1}}1/p\ll\la L=o(1).
+ \tag{24}\label{e24}
+\end{equation}
+Write $r=b s$ with $s>V$ the largest prime factor. For fixed
+$a,b,\sigma$, with $b$ squarefree and supported on primes $>y$
+and $\chi(b)=1$, count even all primes $s>V$
+satisfying the interval, base class and small-prime restrictions,
+without the largest-factor requirement. Then
+\begin{equation}
+ \#s\ll\frac{\la m g(a)}{ab}. \tag{25}\label{e25}
+\end{equation}
+In fact this interval has length at most $Y'=mA/(ab)$ and upper
+endpoint at most $Y'e^{4L^{.04}}$, so if nonempty
+$Y'\ge Ve^{-4L^{.04}}$. Multiplication by $b^{-1}$ preserves all
+local fractions and the character sign. The log of every truncated
+modulus is $O(L^{.16})$, and both endpoints are at least
+$V=e^{L^{.4}}$. In \eqref{e17} both error exponents are therefore
+at least $c L^{.2}$, using $.4-.16=.24$ and $.4\cdot3/5=.24$.
+The resulting absolute error at $Y'e^{4L^{.04}}$ is small enough
+even after the factor $\prod(1+v_p)$ and division by $\ph(U_0)$:
+on the support $g(a)\gg1/\log y$ by Mertens and
+$\ph(U_0)/A\gg L^{-1}$. The scalar truncation error is absorbed
+in the same way by \eqref{e21}. The main integrand is at most
+$\la$. This proves \eqref{e25} without a relative estimate on
+a possibly very short intersection. Since $W=2\cdot2^{\omega(b)}$,
+summing by \eqref{e24} and $\sum_a g(a)/a=1$ costs at most
+\[
+ O\left(\la m\prod_{\substack{y<p\le H\\\chi(p)=1}}(1+2/p)\right)
+ \ll\la m,
+\]
+as asserted in \eqref{e23}.
+
+\smallskip\noindent
+\textit{Remark on the formalized variant of \eqref{e23}.}
+The local record for \file{JacobsthalComplete.lean} replaces the
+Rankin $V$-smooth estimate by a split that keeps the Page cutoff fixed.
+Write $J_0=\lfloor L^{.06}\rfloor$, using a floor rather than the ceiling
+in Section~\ref{sec:profile}. For the positive-weight squarefree tails
+$r\le N_0$, where $N_0$ denotes the local upper cutoff for $r$, the
+subset-product bound for $\omega(r)\ge J_0$ is of order
+$N_0 2^{-J_0}e^4$. If instead $\omega(r)<J_0$ and $r>m^{.9}$,
+then $r$ has a prime factor $s>\exp(L^{.9})$ for large $L$;
+otherwise $\log r\le L^{.96}$. Thus $H/(ab)\ge s$ in a nonempty
+block and $\sqrt{\log(H/(ab))}\ge L^{.45}$. The same Page family
+applies to the $s$-count. Under the stated hypotheses the local
+record gives $W_*\le(16e^2+1)\la m$ uniformly for $\la L\le1/36$.
+
+
+\section{The larger moduli and the contradiction}\label{sec:final}
+For each misaligned prime $z<q\le m^{.55}$ we prove the uniform
+one-sided estimate
+\begin{equation}
+ \sum_{x\equiv r_q\bmod q} W(x)
+          \le \big(W_*+o(\la m)\big)/q. \tag{26}\label{e26}
+\end{equation}
+The same proof allows the upper endpoint $\lceil m^{.55}\rceil$.
+
+\subsection{An individual modular hyperbola estimate}
+Let $f\mid U$, $\log U=O(L^{.16})$, let $c\bmod U$ be arbitrary
+and $b_0\not\equiv0\bmod q$. Uniformly for any real subinterval
+$I$ of $(m^{.9},H]$ we have
+\begin{equation}
+ \left|\sum_{\substack{r\in I\\r\equiv c\bmod U}}
+ \left(\one_{r\equiv b_0\bmod q}-1/q\right)(1*\chi)(r)\right|
+ \ll (m/q)e^{-c_4\sqrt L}. \tag{27}\label{e27}
+\end{equation}
+Expand $r=ut$ with weight $\chi(u)$. Fix the two residues modulo
+$U$ with product $c$; there are at most $U^2=e^{o(\sqrt L)}$ pairs
+and the weight is now constant. Divide each positive axis up to
+$H$ into intervals in geometric progression of ratio
+$1+\Delta$, $\Delta=e^{-\sqrt L}$. In each rectangle intersecting
+$ut\in I$ the upper endpoints $S,T'$ of the shorter- and longer-scale
+axes satisfy $S\le2\sqrt H$, $T'\le 2H/S$.
+On a full rectangle take one arithmetic progression of step $U$
+on each axis. The count with $ut\equiv b_0\bmod q$ minus
+$1/q$ times the unrestricted count has absolute value
+\begin{equation}
+ \ll (1+\sqrt H/q)q^{3/4}(1+\log q)^2+H/q^2.
+ \tag{28}\label{e28}
+\end{equation}
+
+To prove this, $q\nmid U$ since $q>e^{10\sqrt L}$. Divide the
+shorter progression into blocks of $q$ terms with possibly one
+short final block, removing all zero residues modulo $q$. Since
+the axis consists of positive integers $\le S$, there are at most
+$S/q$ removed terms, costing at most $(S/q)T'/q$. For the other
+terms the full periods of the longer progression cancel
+\emph{exactly} against their uniform contribution. The two
+remaining blocks have at most $q$ terms each. Their normalized
+Fourier coefficients have absolute sum $O(1+\log q)$: after
+permuting frequencies by $U$, the nonzero frequencies have size
+at most $1/(2\min(j,q-j))$, and deleting a zero residue costs at
+most one in this norm. Writing $e_q(t)=\exp(2\pi i t/q)$, the
+completed sums are
+\[
+ K(j,k)=\sum_{u\in\mathbb F_q^\times}e_q(ju+k/u)
+\]
+at frequency pairs $(j,kb_0)$.
+We give an elementary bound, so no square-root estimate for
+Kloosterman sums is needed. By orthogonality,
+$\sum_{j,k}|K(j,k)|^4$ is $q^2$ times the number of nonzero
+quadruples satisfying
+$u+v=u'+v'$ and $1/u+1/v=1/u'+1/v'$.
+There are $(q-1)^2$ for zero sum, and otherwise $uv=u'v'$,
+giving at most two ordered matches per $(u,v)$. For $j\ne0$
+the $q-1$ distinct pairs $(cj,k/c)$ for $c\ne0$ have equal
+sums. It follows that $|K(j,k)|^4\le3q^2(q-1)$.
+With just one nonzero frequency the sum is $-1$; $K(0,0)=q-1$
+differs from the uniform term $q$ by one. This proves \eqref{e28}
+on summing the blocks.
+
+There are $O(\Delta^{-2}L^2)$ rectangles. For a rectangle crossing
+an endpoint of $I$, let $n$ be the whole rectangle's unrestricted
+count and $n'$ its congruence count. The absolute discrepancy
+of any subset is at most $|n'-n/q|+2n/q$. Thus we may use
+the full-rectangle bound and pay in addition $2n/q$. Near the two endpoints the
+products fall in relative widths $O(\Delta)$, with at most
+$O(H\Delta L+\sqrt H)$ integer pairs by summing over the smaller
+factor. Hence after division by $m/q$ the total error is bounded by
+\[
+ e^{o(\sqrt L)}\left[
+ e^{2\sqrt L}\left(\frac{q^{7/4}+\sqrt H q^{3/4}}m+\frac H{mq}\right)
+                      +e^{-\sqrt L}+m^{-1/2}\right].
+\]
+As $q^{7/4}/m\le m^{-.0375}$ and
+$\sqrt H q^{3/4}/m\le m^{-.0875+o(1)}$, the lower bound on $q$
+proves \eqref{e27}.
+
+\subsection{Restoring the small-prime conditions}
+Fix $a,\sigma$ and the positive-character base class modulo $U_0$.
+Require $r$ to have no prime divisor up to $y$ and $x$ to avoid
+the low forbidden classes. At each $p\le y$ there are at most
+two forbidden lifts. For $p\nmid A$ exclude zero and, if
+$p\in\cP,\ p\nmid a$, one more nonzero class. For $p\mid A$
+exclude one lift, except that 2 was already handled if $f\nmid A$.
+The extra condition $x\equiv r_q\bmod q$ fixes the nonzero class
+$r\equiv\sigma(Ar_q-B)/a\bmod q$.
+
+Apply the Bonferroni bounds of orders $2J$ and $2J+1$ with the
+nonnegative weight $(1*\chi)(r)$. An intersection indexed by $d$
+is at most $2^{\omega(d)}$ classes modulo $U=U_0d$; their
+representatives $c$ are coprime to $U_0$, not necessarily to $U$.
+There are only $e^{O(L^{.2})}$ choices of $a,d$ and lifts in the
+truncation. Replacing the extra condition by $1/q$ in each term
+via \eqref{e27} costs altogether $o(\la m/q)$.
+
+Indeed if $B_-\le W_*\le B_+$ denote the unrestricted truncations,
+the positive upper truncation on the restricted side gives
+\[
+ \sum_{x\equiv r_q\bmod q}W(x)
+ \le B_+/q+o(\la m/q)
+ \le (W_*+B_+-B_-)/q+o(\la m/q).
+\]
+It remains to control only the unrestricted gap $B_+-B_-$.
+For each intersection, with $Y=mA/a$,
+\[
+ \sum_{\substack{r\in I\\r\equiv c\bmod U}}(1*\chi)(r)
+ \le \sum_{\substack{r\in I\\r\equiv c\bmod U}}\tau(r)
+ \ll YL\,\tau(d)/U+\sqrt H.
+\]
+Indeed sum over factors $t\le\sqrt H$ and count the complementary
+factor in one progression, paying one rounding error per $t$.
+Only solvable cases $(t,U)\mid c$ occur; then $(t,U)\mid d$
+since $(c,U_0)=1$. Thus
+\[
+ \sum_{\substack{t\le\sqrt H\\(t,U)\mid c}}\frac{(t,U)}t
+ \le\sum_{e\mid d}\ph(e)\sum_{\substack{t\le\sqrt H\\ e\mid t}}\frac1t
+ \ll\tau(d)L.
+\]
+The sum at the last order, including all lifts, is therefore
+\[
+ \ll m L\sum_{a\le R}\frac1a\,
+       \frac{(4\sum_{p\le y}1/p)^{2J+1}}{(2J+1)!}
+       +m^{1/2+o(1)}=o(\la m).
+\]
+Here $J=\lceil L^{.06}\rceil$ and \eqref{e21} are essential; an
+order merely polynomial in $\ell$ would not suffice for this
+comparison. Together these bounds prove \eqref{e26}.
+
+\subsection{Charging only the primes in the cover}
+For $x\in\cB$ and $y<q\le m^{.55}$ one has $q\nmid Ax-B$, since
+$a$ is supported below $y$ and $r>m^{.9}$ is prime.
+An aligned class therefore removes nothing. By \eqref{e22},
+\eqref{e23}, \eqref{e26} and $W=2$ on $\cB$, each misaligned
+class removes $O(\la m/q)$ points. Up to $Z$ their reciprocal
+mass is $\rho=o(1)$. Above $Z$ charge only the original primes
+in the cover: up to $m^{.55}$ their reciprocal mass is at most
+$k/Z=o(1)$, and beyond that they remove at most
+$k(m^{.45}+1)=m^{.95+o(1)}=o(\la m)$ points. At least
+\[
+ (1+o(1))\la m-O(\la m)(\rho+k/Z)-m^{.95+o(1)}
+                   =(1-o(1))\la m>0
+\]
+points remain. This contradicts the covering in Section~1 and
+proves Theorem~\ref{thm:main}. \hfill$\square$
+
+\medskip\noindent
+The lower bound used here is $\la\gg\exp(-O(L^{.04}))$.
+This is \emph{not} a lower bound of the form
+$\exp(-\epsilon\ell^2)$ for arbitrarily small $\epsilon$.
+Nor did we pay the cost of all primes above $Z$; the size of the
+original set matters there.
+
+\appendix
+\section{An alternative elementary zero-gap estimate}\label{app:elementary}
+In place of the lower bound in \eqref{e21}, one can use
+$\la\gg1/(f\log^2(3f))$. This does not replace the distribution
+theorem \eqref{e17}. Here is a proof for the real nonprincipal
+character of conductor $f$ in Section~\ref{sec:profile}.
+
+Let $w(t)=e^{-t}-e^{-2t}$ and $X\ge1$. Summing the two geometric
+series after opening the divisor sum gives
+\[
+ \sum_{n\ge1}(1*\chi)(n)w(n/X)
+ =\sum_{d\ge1}\frac{\chi(d)}{2\sinh(d/X)}
+ =\frac X2 L(1,\chi)+O(f).
+\]
+For the last equality note that $1/(2\sinh t)-1/(2t)$ is $O(t)$
+near zero, tends to zero at infinity, and has integrable derivative.
+Partial summation and $|\sum_{n\le u}\chi(n)|\le f$ give the
+stated uniform error. The left side is nonnegative term by term,
+and every square in $[X,2X]$ contributes at least an absolute
+positive constant. Take $X=C f^2$ with a sufficiently large
+effective constant $C$ to obtain $L(1,\chi)\gg1/f$.
+On $[\beta,1]$ we have $f^{1-\beta}\ll1$ by the exceptional
+threshold. Truncating the Dirichlet series for the derivative at
+$f$ costs $O(f^{1-\beta}\log(3f))$ by partial summation, and the
+initial sum is $O(\log^2(3f))$. The real mean value theorem now
+gives the asserted lower bound.
+
+
+\section{Dependence of the constants}\label{app:effective}
+\noindent\textbf{Scope.} The argument can be made effective.
+No numerical value of $c$, of a threshold $k_0$, or of the
+implied constant is supplied. In particular, the use of effective
+prime estimates alone would not settle the issue: the small
+parameters in the path and centre arguments must also be chosen
+in a noncircular order.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.20}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.19\linewidth}>{\raggedright\arraybackslash}p{.36\linewidth}>{\raggedright\arraybackslash}p{.39\linewidth}@{}}
+\toprule
+Stage & Input & Role in effectivity\\
+\midrule
+Sections 1--3 & Local large sieve \cite{MV}; ordinary prime
+number theorem \cite{JY}; Mertens product and Abel summation &
+Explicit inequalities or effective tails. The limiting Mertens
+constant fixes the main term; one estimates the tail from the
+prime theorem. The same ordinary prime estimate also follows
+from \eqref{e17} at $D=2$.\\
+Sections 3--5 & Contraction, finite sampling, additive large sieve,
+CRT, polynomial interpolation and resultants &
+Strict margins in the kernels, the moment bounds and the
+exponents. The incidence argument uses no noneffective
+compactness principle.\\
+Sections 6--7 & \cite[pp.~1--3]{TZ}: uniqueness, Corollary~1.4,
+Remark~1.5 and (1.2) at $1/2$ &
+Effective with the exceptional term \emph{retained}. The
+ineffective absorption for small moduli is not used.
+Appendix~\ref{app:elementary} suffices for the zero-gap step.\\
+Section 8 & Finite Fourier expansion, elementary fourth moment
+and divisor estimates &
+All truncations have a strict exponent margin; no exceptional
+set of moduli and no hypothesis on zeros are needed.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For example, the convolution factor $b$ in the proof of
+Lemma~\ref{lem:sieve} has
+$\sum_n|b(n)|n^{1/4}\le\prod_p(1+4p^{-3/2})$.
+This bounds the error in $H(t)$ by $O(t^{-1/4})$ and the spacing
+loss by $\log(1+3Q^2/(2X))+O(Q^{-1/4})$ by partial summation.
+In the return argument the constants in \eqref{e7} are fixed
+before reducing $c_0$: that reduction increases only the height
+threshold required for the uniform $o(\log u)$ comparison.
+One can therefore bound the accumulated loss by an effective
+multiple of $\sum_{n\ge1}n^{-1.0192}$.
+
+Here is the order of choices for an effective version. For the
+moment hold $\eta>0$ fixed and small. Write $o_{\rm eff}(1)$
+for errors with an effective rate once previous constants have
+been fixed. Formula \eqref{e2} now gives only $O(1+\eta\ell^2)$.
+Fix an absolute $\kappa>0$ so small that
+$E(X)\le\kappa\ell^2$ implies the positive margin in \eqref{e11}
+using \eqref{e9} and the lower bound of \eqref{e10}.
+Then \eqref{e5} and \eqref{e7} give terminal failure probability
+at most $C\eta+o_{\rm eff}(1)$. The subsequent sampling and
+grid losses are $o_{\rm eff}(1)$. The two fixed prime bands in
+Section~\ref{sec:center} therefore yield a common centre with
+path failure probability at most $C'\eta+o_{\rm eff}(1)$,
+by the same independent-colour argument. In the first mismatch
+estimate keep $\delta$ fixed and require $C'\eta<c_\delta/2$.
+Using $-\log(1-4\delta)\le 10\delta$ for $0<\delta<.01$, we get
+\[
+ \rho\le10\delta+C_\delta\eta+o_{\rm eff}(1).
+\]
+The $[\sqrt m,Z]$ reciprocal mass still tends effectively to zero
+for fixed $\eta$.
+
+To choose the target for $\rho$, first observe that if the total
+loss in \eqref{e16} and the error in \eqref{e20}, in units of $M$,
+are at most $1/20$, then the exceptional pair exists,
+$\la L<.1$, and the expectation in \eqref{e20} exceeds $.9$.
+The exclusion of odd factors of $s_0$ is unchanged. The weighted
+mass of positive blocks with $a\le R$ exceeds $.9$ for large $m$.
+For $\log t\le2L$ and $\la L<.1$ the ratio
+$(1-t^{-\la})/(\la\log t)\ge1-\la\log t/2\ge .9$.
+Thus the lower bound in \eqref{e22} may be replaced by
+$|\cB|\ge\la m/2$. All upper bounds are uniform: in particular
+the sum in \eqref{e24} need only be bounded, not $o(1)$.
+The relative cost per misaligned prime is still at most
+$C''/q$ in units of $\la m$, for an absolute effective $C''$.
+Choose $\rho_0$ small enough for both the $1/20$ test and
+$C''\rho_0<1/4$; then choose $\delta$, then $\eta$, then the
+large-$k$ threshold in that order. This proves the contradiction
+with fixed $\eta$, without interpreting \eqref{e2} as a
+little-$o$ estimate at fixed $\eta$.
+
+\section{Unconditional Lean 4 formalization and verification}\label{app:lean}
+This appendix records the local verification reported on 14 December
+2026. Theorem~\ref{thm:main} is formalized unconditionally in
+Lean~4.36.0, with no \texttt{sorry} placeholders or custom axioms.
+All local proof modules were compiled with these settings:
+\begin{center}\small\ttfamily
+autoImplicit=false \quad relaxedAutoImplicit=false \quad warningAsError=true
+\end{center}
+The SHA-256 digests below identify the final release artifacts:
+
+\smallskip
+{\small\noindent\file{Jacobsthal-H2.md}\quad (85,602 bytes)\\
+\texttt{cb5007829987363779d2ddb1cc90eabd1c57b22571bbea5ff5915ff9cd82d090}\\
+\file{Jacobsthal-Review.md}\quad (36,391 bytes)\\
+\texttt{c0a392487b1acea08225dd180e325b5a8e295fa26bba972cdba48c856794a52a}\\
+\file{Jacobsthal-H2-2026-12-14-h2.zip}\quad (source bundle, 676,636 bytes)\\
+\texttt{d13efec37528ae777d44f73ce27e220d9cb57d7b7eb29eb060e3cd22e162977d}\\
+\file{Jacobsthal-H2-2026-12-14-proof.zip}\quad (offline kernel bundle, 127,802,224 bytes)\\
+\texttt{1af5cb5074b8902d23d53927786b83a5586fd4be55cd5c0d1155231a1a37a0cf}\\
+\file{h2-export.jsonl}\quad (inside offline bundle, 790,824,445 bytes)\\
+\texttt{746f3912ae9a12fb509064a4b173df25ce8e02ebaab31a3008161006b27fb490}\par}
+
+\smallskip
+\noindent Pinned toolchain and upstream revisions:\\
+{\small Lean:\quad \texttt{4.36.0}\\
+Mathlib:\quad \texttt{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}\\
+Goldbach proof repository:\quad
+\texttt{db8f5430ed530c5e27ef5c3cd4e66cd443203cff}.\par}
+\smallskip\noindent
+The audit in \file{JacobsthalAudit.lean} covers 353 local proof modules:
+1,408 explicit theorems and lemmas, or 2,592 theorem declarations
+including compiler-generated auxiliaries. The transitive dependencies
+of the audited declarations use only axioms from the list
+\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}.
+
+\paragraph{Unconditional top-level entries.}
+In \file{JacobsthalUnconditional.lean} (with no remaining hypotheses),
+the four exported top-level theorems are:
+\begin{quote}\small\ttfamily\raggedright
+Jacobsthal.h2 : Jacobsthal.Target\\[3pt]
+Jacobsthal.superlog (power : $\mathbb{R}$) :\\
+\hspace*{1em}Tendsto (fun k $\mapsto$ (jacobsthal k : $\mathbb{R}$) * (log k)\^{}power / k\^{}2)\\
+\hspace*{2em}atTop ($\mathcal{N}$ 0)\\[3pt]
+Jacobsthal.interval\_saving :\\
+\hspace*{1em}$\exists$ rate constant : $\mathbb{R}$, 0 $<$ rate $\wedge$ 0 $<$ constant $\wedge$\\
+\hspace*{1em}$\forall^{\text{f}}$ k in atTop, $\forall$ n : $\mathbb{N}$, n $\neq$ 0 $\to$ n.primeFactors.card $\le$ k $\to$\\
+\hspace*{1em}$\forall$ start : $\mathbb{Z}$, $\exists$ point : $\mathbb{N}$,\\
+\hspace*{2em}(point : $\mathbb{R}$) $<$ constant * (k\^{}2 * exp (-rate * log (log k)\^{}2)) $\wedge$\\
+\hspace*{2em}Int.gcd (start + point) n = 1\\[3pt]
+Jacobsthal.jacobsthal\_eq\_sup (k : $\mathbb{N}$) : jacobsthal k = sSup (gapValues k)
+\end{quote}
+In particular, \file{Jacobsthal.interval\_saving} uses only standard
+Lean and Mathlib primitives (\texttt{Nat.primeFactors.card},
+\texttt{Int.gcd}, \texttt{Real.log}, \texttt{Real.exp},
+\texttt{Filter.atTop}), requiring no custom definitions to inspect its
+mathematical meaning. Note that in Lean~4 function application binds
+tighter than exponentiation, so \texttt{log (log k)\^{}2} parses as
+$(\log\log k)^2$, independently confirmed by \file{Jacobsthal.superlog}.
+Whereas Theorem~\ref{thm:main} is stated for all $k\ge3$, the formal
+statement \file{Jacobsthal.Target} asserts the bound for all sufficiently
+large $k$ (\texttt{Filter.atTop}). Because \file{elementary\_upper} in
+\file{JacobsthalBase.lean} unconditionally establishes that $h(k)$ is
+finite for every $k\in\mathbb N$, enlarging the constant $C$ immediately
+extends the formal bound to every $k\ge3$.
+
+\paragraph{Independent verification layers.}
+The verification record consists of four layers.
+\begin{enumerate}
+\item[(i)] All 353 local modules compiled and passed the axiom audit
+(\file{JacobsthalAudit.lean}).
+\item[(ii)] A cache-free build compiled all 353 local files in one Lean
+process against freshly rebuilt external dependencies, loading no prior
+\texttt{Jacobsthal*.olean} files.
+\item[(iii)] In an empty environment, \texttt{leanchecker --from-export}
+replayed the complete 66,545-theorem dependency closure in
+\file{h2-export.jsonl} and returned exit code~0 with the message
+\texttt{Lean default kernel accepts the solution}.
+\item[(iv)] Four independent third-party verifications (one on macOS
+Apple Silicon and three on Windows~x64) reproduced the offline kernel
+replay, including independent serialized-AST type comparison of 2,078
+declarations, a negative control test rejecting an invalid proof term,
+and line-by-line review of the top-level definitions.
+\end{enumerate}
+Anyone with Lean~4.36.0
+and Python~3 can replay the last check offline from the kernel bundle
+without Mathlib or Lake. Run the following as one line, with a space
+between the option and its value:
+\begin{quote}\small\ttfamily\raggedright
+python Replay-H2.py h2-export.jsonl --sha256\\
+746f3912ae9a12fb509064a4b173df25ce8e02ebaab31a3008161006b27fb490
+\end{quote}
+
+\paragraph{Upstream library attribution and effectivity note.}
+The formalization reuses pinned modules from the Goldbach repository.
+The credited sources by \texttt{lixiang90} are
+\begin{quote}\small\ttfamily\raggedright
+AnalyticNumberTheory-Lean,\\
+MontgomeryVaughan1973ExplicitBrunTitchmarsh,\\
+Conjectures.Erdos.EpsMrtMajorArc.P008.
+\end{quote}
+The inputs include the weighted rough sieve, Selberg lower denominator,
+weighted Farey large sieve,
+Mertens estimates, linear sieve transition/monotonicity, PNT for
+$\vartheta$, Page's theorem, zero-free region, Siegel's zero bound, and
+explicit $\psi(x;\chi)$ estimates (isolated under the \texttt{H2ANT}
+namespace during the build to avoid an Abel-summation name clash).
+In particular, \file{JacobsthalPageChoice.lean} invokes
+\file{H2ANT.DirichletLFunctions.siegel\_zero\_bound} at exponent $1/2$.
+This unconditional Lean proof does not furnish effective constants;
+Appendices~\ref{app:elementary}--\ref{app:effective} give an effective
+route for the paper proof.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.135\linewidth}>{\raggedright\arraybackslash}p{.375\linewidth}>{\raggedright\arraybackslash}p{.44\linewidth}@{}}
+\toprule
+Proof & Verified Lean modules & Role and formalization notes\\
+\midrule
+Defs & \file{Base}, \file{Intervals}, \file{Scales},
+\file{Unconditional} &
+Unconditional CRT equivalence, elementary finite upper bound, negative
+starts, supremum attainment, and \file{Target} $\leftrightarrow$
+\file{IsEmpty Obstruction}.\\
+(2)--(5) & \file{Sieve}, \file{Root}, \file{Buchstab}, \file{Far},
+\file{Boundary}, \file{Linear*}, \file{Concrete} &
+True-length counts with unrounded heights, arbitrary-order Mertens
+product ($7/t^N$, $N=3022$), and concrete \file{Boundary.Data} instance.\\
+(6)--(8) & \file{Excursion}, \file{Range}, \file{Balance},
+\file{Iterate}, \file{PathLaw}, \file{Samples} &
+Unconditional discrete moment bound, first-return estimates, growing
+rounds, unique path decoding, and terminal path probability space.\\
+(9)--(12) & \file{Denominator}, \file{List}, \file{BandSieve},
+\file{Interpolation}, \file{Grid*}, \file{Sylvester*},
+\file{LinePaths} &
+Growing Cartesian sampling, additive large sieve density $F_*^{-100}$,
+grouped interpolation, and elementary grid + Sylvester resultant curve
+extraction.\\
+(13)--(14) & \file{CenterPaths}, \file{CommonPaths},
+\file{Bridge*}, \file{Interior}, \file{Rho} &
+Single rational centre per window on a covering obstruction and full
+mismatch sum $\rho\to0$ (\file{Linear.endpoint}).\\
+(15)--(22) & \file{Layer}, \file{Scarcity}, \file{PageChoice},
+\file{PsiAP}, \file{MassFormulas}, \file{SmallFiber} &
+Common Page exceptional zero selection, explicit $\vartheta(x;D,c)$
+with retained exceptional term, \file{Character.Profile}, expansion (20),
+positive mass (22), and small-modulus fibers up to $\exp(L^{.30})$.\\
+(23)--(28) & \file{Kloosterman}, \file{Completion}, \file{Rectangle},
+\file{HyperInterval}, \file{RoughFiber}, \file{Complete} &
+Fourth moment: $|K(j,k)|^4\le3q^3$ for $(j,k)\ne(0,0)$,
+curved-boundary hyperbola
+squeezing up to $\lceil m^{.55}\rceil$, low-prime restoration, total
+weight $W_*\le(16e^2+1)\la m$, and final contradiction.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Local block error budget.}
+For the local prime-counting estimates let $N=\lfloor R\rfloor$,
+$\pi_a=g(a)/a$, and $E_0=e^{-c_3L^{.06}\ell}$.
+Normalize a block by $M$ for \eqref{e20}, by $\la m$ for the
+positive blocks of \eqref{e22}, and by $\la m/\ph(q)$ when an
+extra misaligned $q$ is present. Its main term in the first case
+is $\zeta_\sigma\pi_a(1-c_{a,\sigma}e^{-\la L})$ (correction zero
+without the exceptional pair), and in the positive cases it is
+$\zeta_\sigma\pi_a$. The preceding estimates give normalized error
+\[
+ \ll \left(\frac{1+\log R+L^{.04}}L+Rm^{-.1}
+                +\one_{\rm pos}\la L\right)\pi_a
+ +\frac{L^{C}E_0}{a\Lambda}
+ +\frac{L^{C}e^{4L^{.04}-c\sqrt L}}{\Lambda},
+\]
+with $\Lambda=1$ in the first case and $\Lambda=\la$ in the
+positive cases. The first term pays for replacing $\log t/L$
+and truncating the low endpoint, the second uses $|I|\le mA/a$,
+and the third pays for the uniform analytic errors. On the
+contradiction sequence this is at most
+\[
+ \epsilon\left(\pi_a+\frac1{a(1+\log R)}+\frac1{N+1}\right),
+ \qquad\epsilon\longrightarrow0,
+\]
+uniformly in the block and in the allowed $q$. Indeed the second
+coefficient absorbs $1+\log R$ and the third absorbs $N+1$,
+even using the lower bound on $\la$ only after \eqref{e21}.
+The sum over both signs is at most $6\epsilon$.
+
+\paragraph{An earlier switch of estimates.}
+The reported local interface can switch at
+$z'=\exp(L^{.30})$ rather than $z$. Use \eqref{e26} above $z'$
+with $\Delta=\exp(-L^{.26})$ in \eqref{e27}.
+The term involving $H/q^2$ in the normalized rectangle sum is now
+$\ll\exp(2L^{.26}-L^{.30}+O(L^{.16}+\ell))$, while the boundary
+rectangles cost $\ll\exp(-L^{.26}+O(L^{.16}+\ell))$.
+The other two terms retain a fixed power saving. This leaves
+$O(e^{-cL^{.26}})$ before the $e^{O(L^{.2})}$ low-condition choices.
+For \eqref{e18} and \eqref{e22} one now needs
+$\log D\le L^{.30}+O(L^{.16})$ at $t\ge m^{.9}$; in \eqref{e24}
+and \eqref{e25} one has $\log f=O(L^{.04})$ at $t\ge y$ and
+$\log D=O(L^{.16})$ at $t\ge V$, respectively. Each lies within
+$\log D\le(\log t)^{.45}$ for large $m$. Even an absolute error
+$O(t e^{-c\sqrt{\log t}})$ suffices there after shrinking $c$
+to absorb $\ph(D)$, \emph{provided the progression main term
+including the common exceptional contribution is retained}.
+This comparison does not convert the ordinary prime number
+theorem into a theorem in progressions.
+
+\section*{Source and reference notes}
+\addcontentsline{toc}{section}{Source and reference notes}
+The proof here is self-contained and rederives the required interval,
+signed-return, growing Cartesian sampling, and exceptional-character
+estimates directly (originally motivated by extremal sieve structures
+studied around Erd\H os problem~1204). The Lean~4 formalization builds
+on Mathlib and pinned analytic number theory modules from the Goldbach
+proof repository (notably by \texttt{lixiang90}).
+Linked primary sources below were consulted on 13--14 December 2026.
+The OpenAI source is identified by its dated release directory
+and file, not by an inferred commit hash.
+
+\begin{thebibliography}{9}
+\bibitem{Ba}
+R.~Banthia, \emph{A logarithmic gain for unrestricted prime coverings},
+4 December 2026,
+\href{https://github.com/anotb/erdos-687-log-gain}{GitHub repository}
+and \href{https://palomar-registry.org/entry?id=PALOMAR-2026-12-04-000091\&version=1}{Palomar Registry PALOMAR-2026-12-04-000091}.
+Proves $h(k)=O(k^2/(\log k)^{1/8})$ and $Y(x)=O(x^2/(\log x)^{2+1/8})$
+in Lean~4.
+\bibitem{Iw}
+H.~Iwaniec, \emph{On the problem of Jacobsthal},
+Demonstratio Mathematica \textbf{11} (1978), no.~1.
+\href{https://www.degruyterbrill.com/document/doi/10.1515/dema-1978-0121/pdf\#page=2}{Printed p.~226, theorem and corollary};
+\href{https://doi.org/10.1515/dema-1978-0121}{doi:10.1515/dema-1978-0121}.
+For $r>1$ arbitrary distinct primes $q_i$ the theorem gives at
+least $r^2$ coprime integers at interval length
+$c\,r^2\log r\,\prod_{i=1}^r(1-1/q_i)^{-1}$. The corollary
+concerns $C(r)=h(r)-1$.
+
+\bibitem{JY}
+D.~R.~Johnston and A.~Yang,
+\emph{Some explicit estimates for the error term in the prime
+number theorem}, \href{https://arxiv.org/pdf/2204.01980v2\#page=2}
+{arXiv:2204.01980v2}, 20 April 2022, Corollaries~1.2--1.3.
+
+\bibitem{MV}
+H.~L.~Montgomery and R.~C.~Vaughan,
+\emph{The large sieve}, Mathematika \textbf{20} (1973), 119--134.
+\href{https://personal.science.psu.edu/rcv4/personal/Publications/large_sieve.pdf\#page=2}
+{Theorem~1 and Corollary~1, pp.~119--120};
+\href{https://doi.org/10.1112/S0025579300004708}{doi:10.1112/S0025579300004708}.
+
+\bibitem{OAI}
+OpenAI, \emph{A quadratic bound for Jacobsthal's function},
+25 September 2026,
+\href{https://raw.githubusercontent.com/openai/math/main/preprints/A-quadratic-bound-for-Jacobsthals-function-September-25-2026/build/sections/introduction.tex}
+{Theorem~1.1, introduction source}, in the
+\href{https://github.com/openai/math/tree/main/preprints/A-quadratic-bound-for-Jacobsthals-function-September-25-2026/build}
+{dated preprint directory}. The stated bound is
+$Ck^2/(\log\log(3k))^2$ for every integer $k\ge1$.
+
+\bibitem{TZ}
+J.~Thorner and A.~Zaman,
+\emph{Refinements to the prime number theorem for arithmetic
+progressions}, \href{https://arxiv.org/pdf/2108.10878v2}{arXiv:2108.10878v2},
+21 September 2021, pp.~1--3: the statement of McCurley's
+uniqueness, equation (1.2), Corollary~1.4 and Remark~1.5.
+\end{thebibliography}
+
+\end{document}
